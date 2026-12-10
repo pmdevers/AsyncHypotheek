@@ -1,0 +1,114 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FileShare</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 760px; margin: 48px auto; padding: 0 16px; background: #0b0b0b; color: #f5f5f5; }
+    .card { border: 1px solid #7f1d1d; background: #111; border-radius: 12px; padding: 24px; }
+    .row { margin-bottom: 14px; }
+    .btn { background: #b91c1c; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+    .btn:disabled { background: #525252; cursor: not-allowed; }
+    .url { background: #1a1a1a; border: 1px solid #7f1d1d; border-radius: 8px; padding: 10px; word-break: break-all; }
+    .error { color: #f87171; }
+    .ok { color: #ef4444; }
+
+    .file-input-hidden { position: absolute; left: -9999px; }
+    .file-picker { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .file-btn { display: inline-block; background: #7f1d1d; color: #fff; border: 1px solid #b91c1c; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+    .file-btn:hover { background: #991b1b; }
+    .file-name { color: #fca5a5; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Share a file</h1>
+    <form id="uploadForm">
+      <div class="row file-picker">
+        <input id="fileInput" class="file-input-hidden" name="file" type="file" required />
+        <label for="fileInput" class="file-btn">Choose File</label>
+        <span id="fileName" class="file-name">No file selected</span>
+      </div>
+      <button id="uploadBtn" class="btn" type="submit">Upload</button>
+    </form>
+
+    <div class="row" id="status"></div>
+
+    <div id="result" style="display:none;">
+      <p class="ok">Your share URL:</p>
+      <div id="shareUrl" class="url"></div>
+      <p>
+        <button id="copyBtn" class="btn" type="button">Copy URL</button>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const fileInput = document.getElementById('fileInput');
+    const fileNameEl = document.getElementById('fileName');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+    const shareUrlEl = document.getElementById('shareUrl');
+    const copyBtn = document.getElementById('copyBtn');
+
+    fileInput.addEventListener('change', () => {
+      const selected = fileInput.files && fileInput.files.length > 0
+        ? fileInput.files[0].name
+        : 'No file selected';
+      fileNameEl.textContent = selected;
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      if (!fileInput.files || fileInput.files.length === 0) {
+        statusEl.innerHTML = '<span class="error">Select a file first.</span>';
+        return;
+      }
+
+      statusEl.textContent = 'Uploading...';
+      resultEl.style.display = 'none';
+      uploadBtn.disabled = true;
+
+      try {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        const response = await fetch('/api/shares', {
+          method: 'POST',
+          body: formData
+        });
+
+        const payload = await response.json();
+
+        if (!response.ok) {
+          throw new Error(payload?.error || 'Upload failed.');
+        }
+
+        shareUrlEl.textContent = payload.shortUrl;
+        statusEl.innerHTML = '<span class="ok">Upload complete.</span>';
+        resultEl.style.display = 'block';
+      } catch (err) {
+        statusEl.innerHTML = `<span class="error">${err.message}</span>`;
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      const text = shareUrlEl.textContent;
+      if (!text) return;
+
+      try {
+        await navigator.clipboard.writeText(text);
+        statusEl.innerHTML = '<span class="ok">URL copied.</span>';
+      } catch {
+        statusEl.innerHTML = '<span class="error">Copy failed. Copy manually.</span>';
+      }
+    });
+  </script>
+</body>
+</html>

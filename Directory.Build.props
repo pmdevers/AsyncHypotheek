@@ -1,0 +1,34 @@
+<Project>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>14.0</LangVersion>
+    <NugetAudit>true</NugetAudit>
+    <NugetAuditMode>all</NugetAuditMode>
+    <IsPublishable>false</IsPublishable>
+    <IsPackable>false</IsPackable>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>    
+  </PropertyGroup>
+
+  <PropertyGroup Label="Ownership">
+    <Authors>Tjip B.V.</Authors>
+    <Company>Tjip B.V.</Company>
+    <Team>Foundation</Team>
+    <Product>PDF Service</Product>
+    <ProductName>ABN AMRO PDF Service</ProductName>
+    <OarId>AAB.SYS.023431</OarId>
+    <Copyright>Copyright Tjip B.V. 2022-current</Copyright>
+    <RepositoryUrl></RepositoryUrl>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TF_BUILD)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(ContinuousIntegrationBuild)' == 'true'">
+    <RestoreLockMode>true</RestoreLockMode>    
+  </PropertyGroup>
+  
+</Project>

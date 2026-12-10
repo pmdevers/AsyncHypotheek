@@ -1,0 +1,7 @@
+tools/kustomize-to-helm/to-helm filter=lfs diff=lfs merge=lfs -text
+
+*.sh text eol=lf
+*.js text eol=lf
+*.ts text eol=lf
+*.yml text eol=lf
+*.md text eol=lf

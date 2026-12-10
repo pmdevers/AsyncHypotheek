@@ -1,0 +1,21 @@
+﻿using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace AsyncHypotheek.Infrastructure.Storage.Configurations;
+
+public class UserConfiguration : IEntityTypeConfiguration<User>
+{
+    public void Configure(EntityTypeBuilder<User> builder)
+    {
+        builder.HasKey(user => user.Id);
+        builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
+        builder.Property(user => user.Name)
+            .HasConversion(value => value.Value, value => NonEmptyString.Create(value))
+            .IsRequired();
+        builder.Property(user => user.PasswordHash)
+            .HasConversion(value => value.Value, value => NonEmptyString.Create(value))
+            .IsRequired();
+    }
+}

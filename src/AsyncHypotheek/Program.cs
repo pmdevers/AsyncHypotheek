@@ -1,0 +1,22 @@
+using AsyncHypotheek.Configuration;
+using AsyncHypotheek.Infrastructure;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder
+    .AddLoggerConfigs();
+
+using var loggerFactory = LoggerFactory.Create(config => config.AddConsole());
+var startupLogger = loggerFactory.CreateLogger<Program>();
+
+builder
+    .AddOptionConfigs(startupLogger)
+    .AddServiceConfigs(startupLogger)
+    .AddInfrastructure(startupLogger);
+
+var app = builder.Build();
+
+app.UseAppMiddleware();
+
+await app.RunAsync();
+

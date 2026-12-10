@@ -1,0 +1,5 @@
+@baseUrl = http://localhost:5105
+
+### Live mortgage events (Development/Testing; requires configured Kafka and an assigned topic)
+GET {{baseUrl}}/api/events
+Accept: text/event-stream
