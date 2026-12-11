@@ -1,10 +1,9 @@
-﻿using AsyncHypotheek.Domain.Entities;
-using AsyncHypotheek.Features.Users;
+﻿using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Infrastructure.Channels;
 using FileShare;
 using MinimalKafka;
 using MinimalKafka.Dashboard;
-using MinimalKafka.Stream.Aggregate;
+using MinimalKafka.Serialization;
 
 
 namespace AsyncHypotheek.Configuration;
@@ -18,17 +17,23 @@ public static class ServiceConfigs
             var services = builder.Services;
 
             services.AddOptions();
-            services.AddOpenApi();
+            services.AddOpenApi(x =>
+            {
+                x.CreateSchemaReferenceId = type => type.Type.Name;
+            });
             services.AddHealthChecks();
 
             services.AddMinimalKafkaDashboard();
 
             services.AddSingleton(typeof(EventChannel<>));
-            services.AddSingleton<IAggregateProjector<User>, UserProjector>();
 
             services.AddMinimalKafka(config =>
             {
                 config.WithConfiguration(builder.Configuration.GetSection("Kafka"));
+                config.WithJsonSerializer(configureSerializer: x =>
+                {
+                    x.Converters.Add(new ValueObjectJsonConverter());
+                });
             });
 
             logger.ServicesRegistered("Configuration");

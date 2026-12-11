@@ -8,27 +8,27 @@ namespace AsyncHypotheek.Features.Users;
 public static class CreateUser
 {
     public const string Route = "/";
+    public record Request(string UserId, string Name, [Required] string Password, [Required] string RepeatPassword);
 
-    public record Request([Required] string Username, [Required] string Password, [Required] string RepeatPassword);
-
-    public static async Task<IResult> Handle(
+    public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,
-        [FromBody] Request request
-        )
+        [FromBody] Request request,
+        CancellationToken cancellationToken)
     {
-        if (!string.Equals(request.Password, request.RepeatPassword))
+        if (request.Password != request.RepeatPassword)
         {
-            return Results.BadRequest("Password do not match");
+            return Results.BadRequest("Passwords do not match");
         }
-        var hasher = new PasswordHasher<object>();
+        var hasher = new PasswordHasher<string>();
+        var passwordHash = hasher.HashPassword(request.UserId, request.Password);
+        var @event = new UserCreated(request.Name, passwordHash);
 
-        var userId = Guid.NewGuid();
-        string hash = hasher.HashPassword(null, request.Password);
+        await producer.ProduceAsync(
+            topic: UserProjector.EventsTopic,
+            key: request.UserId,
+            value: @event,
+            cancellationToken: cancellationToken);
 
-        await producer.ProduceAsync("user-events", userId, new CreateUserCommand(userId, request.Username, hash));
-
-        return Results.Accepted(value: userId);
+        return Results.Accepted($"/api/users/{request.UserId}");
     }
-
-    public record CreateUserCommand(Guid UserId, string Username, string Password);
 }

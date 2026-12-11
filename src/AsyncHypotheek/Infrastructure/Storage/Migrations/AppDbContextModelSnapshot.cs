@@ -22,11 +22,34 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.User", b =>
+            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.Dossier", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Financieringen")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<Guid>("HypotheekgeverId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("KafkaOffset")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("RegiseurId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Dossiers");
+                });
+
+            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.User", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
 
                     b.Property<long?>("KafkaOffset")
                         .IsConcurrencyToken()
@@ -40,7 +63,7 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.HasKey("Id");
+                    b.HasKey("UserId");
 
                     b.ToTable("Users");
                 });

@@ -6,23 +6,24 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace AsyncHypotheek.Infrastructure.Storage.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class AddDossier : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Users",
+                name: "Dossiers",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Name = table.Column<string>(type: "text", nullable: false),
-                    PasswordHash = table.Column<string>(type: "text", nullable: false),
+                    RegiseurId = table.Column<Guid>(type: "uuid", nullable: false),
+                    HypotheekgeverId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Financieringen = table.Column<string>(type: "jsonb", nullable: false),
                     KafkaOffset = table.Column<long>(type: "bigint", nullable: true)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Users", x => x.Id);
+                    table.PrimaryKey("PK_Dossiers", x => x.Id);
                 });
         }
 
@@ -30,7 +31,7 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Users");
+                name: "Dossiers");
         }
     }
 }

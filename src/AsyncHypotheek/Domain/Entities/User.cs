@@ -2,10 +2,9 @@
 
 namespace AsyncHypotheek.Domain.Entities;
 
-public class User
+public record class User
 {
-    public Guid Id { get; set; }
+    public string UserId { get; set; } = string.Empty;
     public NonEmptyString Name { get; set; }
-    public NonEmptyString PasswordHash { get; internal set; }
+    public NonEmptyString PasswordHash { get; set; }
 }
-

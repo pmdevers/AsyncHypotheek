@@ -9,10 +9,12 @@ builder
 using var loggerFactory = LoggerFactory.Create(config => config.AddConsole());
 var startupLogger = loggerFactory.CreateLogger<Program>();
 
+builder.Services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
+
 builder
     .AddOptionConfigs(startupLogger)
-    .AddServiceConfigs(startupLogger)
-    .AddInfrastructure(startupLogger);
+    .AddInfrastructure(startupLogger)
+    .AddServiceConfigs(startupLogger);
 
 var app = builder.Build();
 

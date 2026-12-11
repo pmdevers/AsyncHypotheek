@@ -1,4 +1,4 @@
-using AsyncHypotheek.Features.Events;
+using AsyncHypotheek.Features.Dossiers;
 using AsyncHypotheek.Features.UI;
 using AsyncHypotheek.Features.Users;
 using Scalar.AspNetCore;
@@ -30,7 +30,7 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
-            app.MapEvents();
+            app.MapDossiers();
             app.MapUsers();
             app.MapUI();
 

@@ -9,7 +9,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
     public void Configure(EntityTypeBuilder<User> builder)
     {
-        builder.HasKey(user => user.Id);
+        builder.HasKey(user => user.UserId);
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
         builder.Property(user => user.Name)
             .HasConversion(value => value.Value, value => NonEmptyString.Create(value))

@@ -3,21 +3,57 @@ using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Features.Users;
 
-[AggregateProjector<User>]
+[AggregateProjector<string, User>]
 public partial class UserProjector
 {
-    public static ApplyResults<User> Apply(User? current, CreateUser.CreateUserCommand command)
+    public const string EventsTopic = "user-events";
+    public const string StateTopic = "users";
+    public const string ErrorTopic = "user-errors";
+
+    public static ApplyResults<User> Apply(string key, User? current, UserCreated @event)
     {
-        if (current is not null)
+        if (current is null)
         {
-            return ApplyResults<User>.Fail("User with id Already exists");
+            return new User()
+            {
+                UserId = key,
+                Name = @event.Name,
+                PasswordHash = @event.PasswordHash
+            };
+        }
+        else
+        {
+            return ApplyResults<User>.Fail("User already exists.");
+        }
+    }
+
+    public static ApplyResults<User> Apply(User? current, UserNameChanged @event)
+    {
+        if (current is null)
+        {
+            return ApplyResults<User>.Fail("User does not exist.");
         }
 
-        return new User
+        return current with
         {
-            Id = command.UserId,
-            Name = command.Username,
-            PasswordHash = command.Password
+            Name = @event.Name
+        };
+    }
+
+    public static ApplyResults<User> Apply(User? current, UserPasswordChanged @event)
+    {
+        if (current is null)
+        {
+            return ApplyResults<User>.Fail("User does not exist.");
+        }
+
+        return current with
+        {
+            PasswordHash = @event.PasswordHash
         };
     }
 }
+
+public sealed record UserCreated(string Name, string PasswordHash);
+public sealed record UserNameChanged(string Name);
+public sealed record UserPasswordChanged(string PasswordHash);

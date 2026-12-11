@@ -10,10 +10,22 @@ echo "Creating topics..."
 
 topics=(
   "user-events"
+  "user-errors"
+  "users"
+  "dossier-events"
+  "dossier-errors"
+  "dossiers"
 )
 
 for topic in "${topics[@]}"; do
-  rpk topic create "$topic" --brokers redpanda:9092 || true
+  if output=$(rpk topic create "$topic" --brokers redpanda:9092 2>&1); then
+    printf '%s\n' "$output"
+  elif [[ "$output" == *"TOPIC_ALREADY_EXISTS:"* ]]; then
+    printf '%s\n' "$output"
+  else
+    printf '%s\n' "$output" >&2
+    exit 1
+  fi
 done
 
 echo "Done"

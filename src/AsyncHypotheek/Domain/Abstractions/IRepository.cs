@@ -1,10 +1,10 @@
 ﻿namespace AsyncHypotheek.Domain.Abstractions;
 
-public interface IRepository<TAggregate, TId>
+public interface IRepository<T, TId>
 {
-    Task<TAggregate?> TryFindAsync(TId id, CancellationToken cancellationToken = default);
-    void Add(TAggregate entity);
-    void Delete(TAggregate entity);
+    Task<T?> TryFindAsync(TId id, CancellationToken cancellationToken = default);
+    void Add(T entity);
+    void Delete(T entity);
 
     public async Task DeleteAsync(TId id, CancellationToken cancellationToken = default)
     {

@@ -1,7 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
-using AsyncHypotheek.Infrastructure.Kafka;
 using Microsoft.EntityFrameworkCore;
-using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Infrastructure.Storage;
 
@@ -11,15 +9,21 @@ public static class AppDbContextExtensions
     {
         public IServiceCollection AddAppDbContext(string connectionString)
         {
-            services.AddDbContext<AppDbContext>((serviceProvider, options) =>
+            services.AddDbContext<AppDbContext>((_, options) =>
             {
-                options.UseNpgsql(connectionString);
+                // Fail fast with a real error instead of hanging until the host is cancelled.
+                var builder = new Npgsql.NpgsqlConnectionStringBuilder(connectionString);
+                if (!connectionString.Contains("Timeout", StringComparison.OrdinalIgnoreCase))
+                {
+                    builder.Timeout = 15;
+                }
+
+                options.UseNpgsql(builder.ConnectionString, npgsql => npgsql.EnableRetryOnFailure(5, TimeSpan.FromSeconds(5), null));
             });
 
             services.AddOptions<AppDbContextMigrationServiceOptions>();
             services.AddScoped<IUnitOfWork>(x => x.GetRequiredService<AppDbContext>());
-            services.AddScoped(typeof(IAggregateStore<,>), typeof(AggregateStore<,>));
-            //services.AddHostedService<AppDbContextMigrationService>();
+            services.AddHostedService<AppDbContextMigrationService>();
 
             return services;
         }

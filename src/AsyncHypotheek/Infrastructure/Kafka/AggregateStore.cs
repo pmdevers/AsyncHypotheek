@@ -39,7 +39,7 @@ public class AggregateStore<TKey, TValue>(AppDbContext context) : IAggregateStor
 
         var offsetProperty = context.Entry(current).Property<long?>(AppDbContext.KafkaOffsetProperty);
         if (offsetProperty.CurrentValue is long previousOffset && offset <= previousOffset)
-            throw new InvalidOperationException($"Kafka offset {offset} is not newer than {previousOffset} for {typeof(TValue).Name} with key {key}.");
+            throw new InvalidOperationException($"Kafka-offset {offset} is not newer than {previousOffset} for {typeof(TValue).Name} with key {key}.");
 
         offsetProperty.CurrentValue = offset;
         await context.SaveChangesAsync(cancellationToken);

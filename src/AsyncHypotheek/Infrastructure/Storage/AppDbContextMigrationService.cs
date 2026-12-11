@@ -16,7 +16,7 @@ public class AppDbContextMigrationService(
     {
         try
         {
-            var scope = scopeFactory.CreateScope();
+            using var scope = scopeFactory.CreateScope();
             var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             if (Options.RecreateOnStartup)
@@ -35,6 +35,10 @@ public class AppDbContextMigrationService(
                 await SeedInitialDataAsync(dbContext, cancellationToken);
             }
 
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception ex)
         {

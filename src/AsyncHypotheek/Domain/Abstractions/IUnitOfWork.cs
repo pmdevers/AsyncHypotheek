@@ -2,8 +2,8 @@
 
 public interface IUnitOfWork
 {
-    IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()
-        where TAggregate : notnull
+    IRepository<T, TId> GetRepository<T, TId>()
+        where T : notnull
         where TId : notnull;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
