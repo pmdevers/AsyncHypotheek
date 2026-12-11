@@ -11,7 +11,7 @@ public static class Realtime
 
     public static async Task ConsumeAsync(
         [MinimalKafka.Attributes.FromServices] EventChannel<Dossier> eventChannel,
-        [MinimalKafka.Attributes.FromKey] Guid dossierId,
+        [MinimalKafka.Attributes.FromKey] DossierId dossierId,
         [MinimalKafka.Attributes.FromValue] Dossier dossier,
         CancellationToken cancellationToken)
     {
@@ -20,7 +20,7 @@ public static class Realtime
 
     public static async Task<IResult> HandleAsync(
         [FromServices] EventChannel<Dossier> eventChannel,
-        [FromRoute] Guid dossierId,
+        [FromRoute] DossierId dossierId,
         CancellationToken cancellationToken)
     {
         return Results.ServerSentEvents(

@@ -10,10 +10,10 @@ public static class GetDossier
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IUnitOfWork uow,
-        [FromRoute] Guid dossierId,
+        [FromRoute] DossierId dossierId,
         CancellationToken cancellationToken)
     {
-        var repository = uow.GetRepository<Dossier, Guid>();
+        var repository = uow.GetRepository<Dossier, DossierId>();
         var dossier = await repository.TryFindAsync(dossierId, cancellationToken);
 
         return dossier is null

@@ -13,7 +13,7 @@ public static class WijzigenRegiseur
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,
-        [FromRoute] Guid dossierId,
+        [FromRoute] DossierId dossierId,
         [FromBody] Request request,
         CancellationToken cancellationToken)
     {
