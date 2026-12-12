@@ -1,3 +1,4 @@
+using AsyncHypotheek.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 using System.ComponentModel.DataAnnotations;
@@ -8,12 +9,12 @@ public static class ChangeUsername
 {
     public const string Route = "/{userId}/change-username";
 
-    public record ChangeUsernameRequest([Required] string NewUsername);
+    public record Request([Required] string NewUsername);
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,
-        [FromRoute] string userId,
-        [FromBody] ChangeUsernameRequest request
+        [FromRoute] Email userId,
+        [FromBody] Request request
         )
     {
         await producer.ProduceAsync(UserProjector.EventsTopic, userId, new UserNameChanged(request.NewUsername));

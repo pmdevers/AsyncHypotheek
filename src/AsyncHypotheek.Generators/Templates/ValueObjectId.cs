@@ -6,6 +6,7 @@
 [System.Diagnostics.DebuggerDisplay("{ToString}")]
 [System.Runtime.CompilerServices.CompilerGenerated]
 [System.Text.Json.Serialization.JsonConverter(typeof({{ type_name }}.JsonConverter))]
+[global::AsyncHypotheek.Domain.Abstractions.ValueObjectExample(typeof({{ type_name }}), nameof({{ type_name }}.New))]
 {{ readonly_modifier }}partial record struct {{ type_name }}
 {
     private readonly System.Guid _value;

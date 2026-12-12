@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("EUR")]
 public readonly record struct Currency(string Symbol, string Code, string Name) : IValueObject<Currency>
 {
     public string Symbol { get; init; }

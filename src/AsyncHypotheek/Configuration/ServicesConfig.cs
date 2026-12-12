@@ -19,7 +19,10 @@ public static class ServiceConfigs
             services.AddOptions();
             services.AddOpenApi(x =>
             {
-                x.CreateSchemaReferenceId = type => type.Type.Name;
+                x.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } parentType
+                    ? $"{parentType.Name}{type.Type.Name}"
+                    : type.Type.Name;
+                x.AddSchemaTransformer<ValueObjectSchemaTransformer>();
             });
             services.AddHealthChecks();
 

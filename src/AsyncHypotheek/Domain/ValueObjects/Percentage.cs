@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("5%")]
 public readonly record struct Percentage : IValueObject<Percentage>
 {
     private Percentage(decimal value)

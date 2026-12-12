@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("example")]
 public readonly record struct NonEmptyString(string Value) : IValueObject<NonEmptyString>
 {
     public string Value { get; init; }

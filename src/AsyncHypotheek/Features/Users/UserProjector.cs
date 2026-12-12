@@ -1,16 +1,17 @@
 ﻿using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.ValueObjects;
 using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Features.Users;
 
-[AggregateProjector<string, User>]
+[AggregateProjector<Email, User>]
 public partial class UserProjector
 {
     public const string EventsTopic = "user-events";
     public const string StateTopic = "users";
     public const string ErrorTopic = "user-errors";
 
-    public static ApplyResults<User> Apply(string key, User? current, UserCreated @event)
+    public static ApplyResults<User> Apply(Email key, User? current, UserCreated @event)
     {
         if (current is null)
         {

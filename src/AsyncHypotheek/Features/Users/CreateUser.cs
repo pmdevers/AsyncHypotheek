@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Identity;
+﻿using AsyncHypotheek.Domain.ValueObjects;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 using System.ComponentModel.DataAnnotations;
@@ -8,7 +9,7 @@ namespace AsyncHypotheek.Features.Users;
 public static class CreateUser
 {
     public const string Route = "/";
-    public record Request(string UserId, string Name, [Required] string Password, [Required] string RepeatPassword);
+    public record Request(Email UserId, string Name, [Required] string Password, [Required] string RepeatPassword);
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,

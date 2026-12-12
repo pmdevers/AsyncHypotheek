@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("1000.00")]
 public readonly record struct Amount(decimal Value) : IValueObject<Amount>
 {
     public static Amount Zero => new(0);

@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("A")]
 public sealed record Energielabel(string Label) : IValueObject<Energielabel>
 {
     public string Label { get; init; } = Validate(Label);

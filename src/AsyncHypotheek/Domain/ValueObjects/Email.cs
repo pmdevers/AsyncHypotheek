@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 namespace AsyncHypotheek.Domain.ValueObjects;
 
 [JsonConverter(typeof(ValueObjectJsonConverter))]
+[ValueObjectExample("jane.doe@example.com")]
 public readonly record struct Email(string Value) : IValueObject<Email>
 {
     public string Value { get; init; }

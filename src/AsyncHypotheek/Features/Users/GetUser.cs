@@ -1,4 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Stream.Aggregate;
 
@@ -9,8 +10,8 @@ public static class GetUser
     public const string Route = "/{id}";
 
     public static async Task<IResult> HandleAsync(
-        [FromServices] IAggregateStore<string, User> aggregateStore,
-        [FromRoute] string id,
+        [FromServices] IAggregateStore<Email, User> aggregateStore,
+        [FromRoute] Email id,
         CancellationToken cancellationToken)
     {
         var user = await aggregateStore.GetAsync(id, cancellationToken);
@@ -22,5 +23,5 @@ public static class GetUser
         return Results.Ok(new UserResponse(user.State.UserId, user.State.Name));
     }
 
-    public record UserResponse(string Id, string Name);
+    public record UserResponse(Email Id, string Name);
 }

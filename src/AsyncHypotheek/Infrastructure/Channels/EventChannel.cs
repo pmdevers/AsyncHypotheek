@@ -34,11 +34,11 @@ public class EventChannel<T>
         }
     }
 
-    public async Task PublishAsync(T mortgageEvent, CancellationToken cancellationToken)
+    public async Task PublishAsync(T @event, CancellationToken cancellationToken)
     {
         foreach (var subscriber in _subscribers)
         {
-            await subscriber.Writer.WriteAsync(mortgageEvent, cancellationToken);
+            await subscriber.Writer.WriteAsync(@event, cancellationToken);
         }
     }
 }

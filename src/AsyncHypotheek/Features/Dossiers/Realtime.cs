@@ -11,7 +11,7 @@ public static class Realtime
 
     public static async Task ConsumeAsync(
         [MinimalKafka.Attributes.FromServices] EventChannel<Dossier> eventChannel,
-        [MinimalKafka.Attributes.FromKey] DossierId dossierId,
+        //[MinimalKafka.Attributes.FromKey] DossierId dossierId,
         [MinimalKafka.Attributes.FromValue] Dossier dossier,
         CancellationToken cancellationToken)
     {

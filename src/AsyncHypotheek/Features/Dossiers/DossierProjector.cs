@@ -10,8 +10,11 @@ public partial class DossierProjector
     public const string ErrorTopic = "dossier-errors";
     public const string StateTopic = "dossiers";
 
-    public ApplyResults<Dossier> Apply(DossierId dossierId, Dossier dossier, DossierCreated @event)
+    public ApplyResults<Dossier> Apply(DossierId dossierId, Dossier? dossier, DossierCreated @event)
     {
+        if (dossier is not null)
+            return ApplyResults<Dossier>.Fail("Dossier already exists");
+
         var newDossier = new Dossier
         {
             Id = dossierId,
