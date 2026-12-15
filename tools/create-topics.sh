@@ -18,6 +18,9 @@ topics=(
   "document-events"
   "document-errors"
   "documents"
+  "medewerker-events"
+  "medewerker-errors"
+  "medewerkers"
 )
 
 for topic in "${topics[@]}"; do

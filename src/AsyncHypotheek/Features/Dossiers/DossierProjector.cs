@@ -18,7 +18,7 @@ public partial class DossierProjector
         var newDossier = new Dossier
         {
             Id = dossierId,
-            RegiseurId = @event.RegiseurId,
+            RegiseurId = @event.MedewerkerId,
             Financieringen = []
         };
         return newDossier;
@@ -28,11 +28,21 @@ public partial class DossierProjector
     {
         var newDossier = dossier with
         {
-            RegiseurId = @event.RegiseurId
+            RegiseurId = @event.MedewerkerId
+        };
+        return newDossier;
+    }
+
+    public ApplyResults<Dossier> Apply(Dossier dossier, OfferteAangevraagd @event)
+    {
+        var newDossier = dossier with
+        {
+            OfferteAangevraagdDoor = @event.MedewerkerId
         };
         return newDossier;
     }
 }
 
-public record DossierCreated(MedewerkerId RegiseurId);
-public record WijzigRegiseur(MedewerkerId RegiseurId);
+public record DossierCreated(MedewerkerId MedewerkerId);
+public record WijzigRegiseur(MedewerkerId MedewerkerId);
+public record OfferteAangevraagd(MedewerkerId MedewerkerId);

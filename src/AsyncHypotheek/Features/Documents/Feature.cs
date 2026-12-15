@@ -1,4 +1,5 @@
 ﻿using AsyncHypotheek.Configuration;
+using MinimalKafka;
 using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Features.Documents;
@@ -13,6 +14,7 @@ public static class Feature
             var group = app.MapGroup("/documents")
                 .WithTags("Documents");
 
+            app.MapTopic(Consumer.Topic, Consumer.Handle);
             app.MapProjector<DocumentProjector>(x =>
             {
                 x.EventsTopic = DocumentProjector.EventsTopic;
@@ -20,6 +22,7 @@ public static class Feature
                 x.ErrorTopic = DocumentProjector.ErrorsTopic;
             });
 
+            group.MapGet(Realtime.Route, Realtime.Handle);
             group.MapGet(GetDocument.Route, GetDocument.HandleAsync);
 
             var upload = group.MapPost(UploadDocument.Route, UploadDocument.HandleAsync);

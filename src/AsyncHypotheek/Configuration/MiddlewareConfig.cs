@@ -1,6 +1,8 @@
 using AsyncHypotheek.Features.AntiForgery;
 using AsyncHypotheek.Features.Documents;
 using AsyncHypotheek.Features.Dossiers;
+using AsyncHypotheek.Features.Financiering;
+using AsyncHypotheek.Features.Medewerkers;
 using AsyncHypotheek.Features.UI;
 using AsyncHypotheek.Features.Users;
 using Scalar.AspNetCore;
@@ -36,6 +38,8 @@ public static class MiddlewareConfig
             app.MapDossiers();
             app.MapUsers();
             app.MapDocuments();
+            app.MapMedewerkers();
+            app.MapFinanciering();
             app.MapUI();
 
             return app;

@@ -1,5 +1,6 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.Entities.Financiering;
 using AsyncHypotheek.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
@@ -15,6 +16,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public DbSet<Dossier> Dossiers { get; set; }
     public DbSet<Document> Documents { get; set; }
     public DbSet<Medewerker> Medewerkers { get; set; }
+    public DbSet<Financiering> Financieringen { get; set; }
     public IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()
         where TAggregate : notnull
         where TId : notnull
@@ -67,4 +69,14 @@ public partial class AppDbContext : IRepository<Medewerker, MedewerkerId>
         => Medewerkers.Remove(entity);
     public Task<Medewerker?> TryFindAsync(MedewerkerId id, CancellationToken cancellationToken = default)
         => Medewerkers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+}
+
+public partial class AppDbContext : IRepository<Financiering, FinancieringId>
+{
+    public void Add(Financiering entity)
+        => Financieringen.Add(entity);
+    public void Delete(Financiering entity)
+        => Financieringen.Remove(entity);
+    public Task<Financiering?> TryFindAsync(FinancieringId id, CancellationToken cancellationToken = default)
+        => Financieringen.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 }

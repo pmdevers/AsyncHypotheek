@@ -21,6 +21,9 @@ public sealed class DossierConfiguration : IEntityTypeConfiguration<Dossier>
         builder.Property(dossier => dossier.RegiseurId)
             .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
             .IsRequired();
+        builder.Property(dossier => dossier.OfferteAangevraagdDoor)
+            .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
+            .IsRequired();
         builder.Property(dossier => dossier.HypotheekgeverId)
             .HasConversion(id => (Guid)id, value => HypotheekgeverId.From(value))
             .IsRequired();

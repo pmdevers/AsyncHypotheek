@@ -5,12 +5,15 @@ Record of events/commands even the once who failed which improves observability.
 
 ```mermaid
 flowchart LR
+    Command@{ shape: h-cyl, label: "Command Topic" }
+    State@{ shape: h-cyl, label: "State Topic" }
+    Error@{ shape: h-cyl, label: "Error Topic" }
     Frontend --> API
     API{{API}} --> Command
-    Command[Command Topic] --> Aggregate
+    Command --> Aggregate
     Aggregate{{Aggregate}} --> Validation{IsValid}
-    Validation -->|YES| State[State Topic]
-    Validation -->|NO| Error[Error Topic]
+    Validation -->|YES| State
+    Validation -->|NO| Error
 ```
 
 ## Asynchronous user creation

@@ -11,5 +11,5 @@ public record Dossier
     public MedewerkerId RegiseurId { get; init; }
     public HypotheekgeverId HypotheekgeverId { get; init; }
     public List<FinancieringId> Financieringen { get; set; } = [];
-
+    public MedewerkerId OfferteAangevraagdDoor { get; set; }
 }

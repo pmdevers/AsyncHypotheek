@@ -8,7 +8,7 @@ namespace AsyncHypotheek.Features.Medewerkers;
 public partial class MedewerkerProjector
 {
     public const string EventsTopic = "medewerker-events";
-    public const string ErrorsTopic = "medewerker-errors";
+    public const string ErrorTopic = "medewerker-errors";
     public const string StateTopic = "medewerkers";
 
     public ApplyResults<Medewerker> Apply(MedewerkerId id, Medewerker medewerker, MedewerkerCreated @event)

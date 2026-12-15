@@ -14,6 +14,7 @@ public sealed class MedewerkerConfiguration : IEntityTypeConfiguration<Medewerke
             .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
             .ValueGeneratedNever()
             .IsRequired();
+
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
 
         builder.Property(medewerker => medewerker.Voornaam)
