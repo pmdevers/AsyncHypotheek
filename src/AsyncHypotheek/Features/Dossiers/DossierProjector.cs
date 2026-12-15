@@ -1,4 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.Entities.Financiering;
 using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Features.Dossiers;
@@ -33,6 +34,19 @@ public partial class DossierProjector
         return newDossier;
     }
 
+    public ApplyResults<Dossier> Apply(Dossier dossier, FinancieringToegevoegd @event)
+    {
+        if (dossier is null)
+            return ApplyResults<Dossier>.Fail($"Dossier does not exists.");
+        if (dossier.Financieringen.Contains(@event.FinancieringId))
+            return ApplyResults<Dossier>.Fail($"Financiering {@event.FinancieringId} already added to dossier");
+        
+        return dossier with
+        {
+            Financieringen = [.. dossier.Financieringen, @event.FinancieringId]
+        };
+    }
+
     public ApplyResults<Dossier> Apply(Dossier dossier, OfferteAangevraagd @event)
     {
         var newDossier = dossier with
@@ -46,3 +60,4 @@ public partial class DossierProjector
 public record DossierCreated(MedewerkerId MedewerkerId);
 public record WijzigRegiseur(MedewerkerId MedewerkerId);
 public record OfferteAangevraagd(MedewerkerId MedewerkerId);
+public record FinancieringToegevoegd(FinancieringId FinancieringId);

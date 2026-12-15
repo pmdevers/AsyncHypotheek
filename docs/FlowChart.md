@@ -100,6 +100,7 @@ flowchart LR
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
+        DAddFin["POST /api/dossiers/{dossierId}/financieringen"]
         DOffer["POST /api/dossiers/{dossierId}/offerte-aanvragen"]
         DGet["GET /api/dossiers/{dossierId:guid}"]
         DRealtime["GET /api/dossiers/{dossierId}/realtime (SSE)"]
@@ -115,6 +116,8 @@ flowchart LR
 
         DCreate -->|"DossierCreated"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
+        DAddFin --> FRepo
+        DAddFin -->|"FinancieringToegevoegd"| DEvents
         DOffer --> DRepo & MRepo & HRepo & FRepo
         DOffer -->|"OfferteAangevraagd"| DEvents
         DOffer -->|"Aanvraag"| Applications
@@ -164,7 +167,7 @@ flowchart LR
     Client --> UCreate & URename & UGet & URealtime
     Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
-    Client --> DCreate & DChange & DOffer & DGet & DRealtime
+    Client --> DCreate & DChange & DAddFin & DOffer & DGet & DRealtime
     Client --> FCreate & FGet & FRealtime
     Client --> DocUpload & DocGet & DocRealtime
 ```
