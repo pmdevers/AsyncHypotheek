@@ -75,6 +75,28 @@ flowchart LR
         HState --> HConsumer --> HChannel --> HRealtime
     end
 
+    subgraph Financiering["Financiering"]
+        FCreate["POST /api/financiering/"]
+        FGet["GET /api/financiering/{financieringId}"]
+        FRealtime["GET /api/financiering/realtime (SSE)"]
+        FEvents@{ shape: h-cyl, label: "financiering-events" }
+        FProjector["FinancieringProjector (consumer)"]
+        FState@{ shape: h-cyl, label: "financiering" }
+        FErrors@{ shape: h-cyl, label: "financiering-errors" }
+        FConsumer["Financiering.Consumer.Handle"]
+        FChannel["EventChannel&lt;Financiering&gt;"]
+        FStore["Financiering aggregate store"]
+        FRepo["Financiering repository lookup"]
+
+        FCreate -->|"FinancieringCreated"| FEvents
+        FEvents --> FProjector
+        FProjector -->|"state"| FState
+        FProjector -->|"error"| FErrors
+        FProjector <--> FStore
+        FGet --> FRepo
+        FState --> FConsumer --> FChannel --> FRealtime
+    end
+
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
@@ -90,11 +112,10 @@ flowchart LR
         DChannel["EventChannel&lt;Dossier&gt;"]
         DStore["Dossier aggregate store"]
         DRepo["Dossier repository lookup"]
-        FinancingRepo["Financiering repository lookup"]
 
         DCreate -->|"DossierCreated"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
-        DOffer --> DRepo & MRepo & HRepo & FinancingRepo
+        DOffer --> DRepo & MRepo & HRepo & FRepo
         DOffer -->|"OfferteAangevraagd"| DEvents
         DOffer -->|"Aanvraag"| Applications
         DEvents --> DProjector
@@ -135,7 +156,8 @@ flowchart LR
     HRepo --> DB
     DStore <--> DB
     DRepo --> DB
-    FinancingRepo --> DB
+    FStore <--> DB
+    FRepo --> DB
     DocStore <--> DB
     DocRepo --> DB
 
@@ -143,6 +165,7 @@ flowchart LR
     Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DOffer & DGet & DRealtime
+    Client --> FCreate & FGet & FRealtime
     Client --> DocUpload & DocGet & DocRealtime
 ```
 
@@ -154,9 +177,9 @@ flowchart LR
 - No consumers are registered for `user-errors`, `medewerker-errors`,
   `document-errors`, or `dossier-errors`.
 - Document upload antiforgery validation is disabled in development and testing.
-- Medewerker, Hypotheekgever, and Document projectors persist state and their
+- Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and their
   registered consumers publish state updates to their corresponding realtime SSE
   endpoints.
-- Financiering storage is configured, but the financing feature routes and
-  projector are not registered. No consumer is registered for the `aanvragen`
-  topic.
+- Financiering only supports creation; leningdelen cannot be added yet because
+  no concrete `Leningdeel` types or add-leningdeel route exist. No consumer is
+  registered for the `aanvragen` topic.

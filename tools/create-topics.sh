@@ -24,6 +24,9 @@ topics=(
   "hypotheekgever-events"
   "hypotheekgever-errors"
   "hypotheekgevers"
+  "financiering-events"
+  "financiering-errors"
+  "financiering"
 )
 
 for topic in "${topics[@]}"; do
