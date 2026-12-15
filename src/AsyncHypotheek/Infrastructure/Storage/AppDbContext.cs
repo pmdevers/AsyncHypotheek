@@ -1,5 +1,6 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities;
+using AsyncHypotheek.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -12,6 +13,8 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
     public DbSet<User> Users { get; set; }
     public DbSet<Dossier> Dossiers { get; set; }
+    public DbSet<Document> Documents { get; set; }
+    public DbSet<Medewerker> Medewerkers { get; set; }
     public IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()
         where TAggregate : notnull
         where TId : notnull
@@ -24,8 +27,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     }
 }
 
-
-public partial class AppDbContext : IRepository<Dossier, Guid>
+public partial class AppDbContext : IRepository<Dossier, DossierId>
 {
     public void Add(Dossier entity)
         => Dossiers.Add(entity);
@@ -33,6 +35,36 @@ public partial class AppDbContext : IRepository<Dossier, Guid>
     public void Delete(Dossier entity)
         => Dossiers.Remove(entity);
 
-    public Task<Dossier?> TryFindAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task<Dossier?> TryFindAsync(DossierId id, CancellationToken cancellationToken = default)
         => Dossiers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+}
+
+public partial class AppDbContext : IRepository<User, Email>
+{
+    public void Add(User entity)
+        => Users.Add(entity);
+    public void Delete(User entity)
+        => Users.Remove(entity);
+    public Task<User?> TryFindAsync(Email id, CancellationToken cancellationToken = default)
+        => Users.FirstOrDefaultAsync(x => x.UserId == id, cancellationToken);
+}
+
+public partial class AppDbContext : IRepository<Document, DocumentId>
+{
+    public void Add(Document entity)
+        => Documents.Add(entity);
+    public void Delete(Document entity)
+        => Documents.Remove(entity);
+    public Task<Document?> TryFindAsync(DocumentId id, CancellationToken cancellationToken = default)
+        => Documents.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+}
+
+public partial class AppDbContext : IRepository<Medewerker, MedewerkerId>
+{
+    public void Add(Medewerker entity)
+        => Medewerkers.Add(entity);
+    public void Delete(Medewerker entity)
+        => Medewerkers.Remove(entity);
+    public Task<Medewerker?> TryFindAsync(MedewerkerId id, CancellationToken cancellationToken = default)
+        => Medewerkers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 }

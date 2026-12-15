@@ -1,3 +1,5 @@
+using AsyncHypotheek.Features.AntiForgery;
+using AsyncHypotheek.Features.Documents;
 using AsyncHypotheek.Features.Dossiers;
 using AsyncHypotheek.Features.UI;
 using AsyncHypotheek.Features.Users;
@@ -30,8 +32,10 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
+            app.MapAntiForgery();
             app.MapDossiers();
             app.MapUsers();
+            app.MapDocuments();
             app.MapUI();
 
             return app;

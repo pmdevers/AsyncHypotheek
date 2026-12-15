@@ -16,6 +16,7 @@ public static class ServiceConfigs
         {
             var services = builder.Services;
 
+            services.AddAntiforgery();
             services.AddOptions();
             services.AddOpenApi(x =>
             {
@@ -30,6 +31,7 @@ public static class ServiceConfigs
 
             services.AddSingleton(typeof(EventChannel<>));
 
+
             services.AddMinimalKafka(config =>
             {
                 config.WithConfiguration(builder.Configuration.GetSection("Kafka"));
@@ -37,6 +39,7 @@ public static class ServiceConfigs
                 {
                     x.Converters.Add(new ValueObjectJsonConverter());
                 });
+                config.WithClaimCheck();
             });
 
             logger.ServicesRegistered("Configuration");
