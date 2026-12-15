@@ -91,6 +91,20 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                     b.ToTable("Financieringen");
                 });
 
+            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.Hypotheekgever", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("KafkaOffset")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Hypotheekgevers");
+                });
+
             modelBuilder.Entity("AsyncHypotheek.Domain.Entities.Medewerker", b =>
                 {
                     b.Property<Guid>("Id")

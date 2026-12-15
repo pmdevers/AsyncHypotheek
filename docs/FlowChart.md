@@ -1,8 +1,8 @@
 # HTTP endpoints and Kafka consumers
 
-The diagram shows the routes and consumers registered by the application. Kafka
-processing is asynchronous; an accepted HTTP request does not mean projection has
-completed.
+The diagram shows feature routes and consumers registered by the application.
+Other HTTP routes are listed below. Kafka processing is asynchronous; an accepted
+HTTP request does not mean projection has completed.
 
 ```mermaid
 flowchart LR
@@ -53,6 +53,28 @@ flowchart LR
         MState --> MConsumer --> MChannel --> MRealtime
     end
 
+    subgraph Hypotheekgevers["Hypotheekgevers"]
+        HCreate["POST /hypotheekgevers/"]
+        HGet["GET /hypotheekgevers/{hypotheekgeverId}"]
+        HRealtime["GET /hypotheekgevers/realtime (SSE)"]
+        HEvents@{ shape: h-cyl, label: "hypotheekgever-events" }
+        HProjector["HypotheekgeverProjector (consumer)"]
+        HState@{ shape: h-cyl, label: "hypotheekgevers" }
+        HErrors@{ shape: h-cyl, label: "hypotheekgever-errors" }
+        HConsumer["Hypotheekgevers.Consumer.Handle"]
+        HChannel["EventChannel&lt;Hypotheekgever&gt;"]
+        HStore["Hypotheekgever aggregate store"]
+        HRepo["Hypotheekgever repository lookup"]
+
+        HCreate -->|"HypotheekgeverCreated"| HEvents
+        HEvents --> HProjector
+        HProjector -->|"state"| HState
+        HProjector -->|"error"| HErrors
+        HProjector <--> HStore
+        HGet --> HRepo
+        HState --> HConsumer --> HChannel --> HRealtime
+    end
+
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
@@ -68,16 +90,13 @@ flowchart LR
         DChannel["EventChannel&lt;Dossier&gt;"]
         DStore["Dossier aggregate store"]
         DRepo["Dossier repository lookup"]
-        HRepo["Hypotheekgever repository lookup (unimplemented)"]
         FinancingRepo["Financiering repository lookup"]
 
         DCreate -->|"DossierCreated"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
-        DOffer --> DRepo
-        DOffer -.-> HRepo
-        DOffer -.->|"unreachable"| FinancingRepo
-        DOffer -.->|"unreachable: OfferteAangevraagd"| DEvents
-        DOffer -.->|"unreachable: Aanvraag"| Applications
+        DOffer --> DRepo & MRepo & HRepo & FinancingRepo
+        DOffer -->|"OfferteAangevraagd"| DEvents
+        DOffer -->|"Aanvraag"| Applications
         DEvents --> DProjector
         DProjector -->|"state"| DState
         DProjector -->|"error"| DErrors
@@ -112,39 +131,32 @@ flowchart LR
     UStore <--> DB
     MStore <--> DB
     MRepo --> DB
+    HStore <--> DB
+    HRepo --> DB
     DStore <--> DB
     DRepo --> DB
     FinancingRepo --> DB
     DocStore <--> DB
     DocRepo --> DB
 
-    subgraph Other["Other HTTP routes"]
-        Token["GET /antiforgery/token"]
-        Ready["ANY /ready"]
-        Startup["ANY /startup"]
-        Live["ANY /liveness"]
-        OpenApi["GET /openapi/{documentName}.json"]
-        Scalar["/openapi (Scalar)"]
-        Static["GET or HEAD embedded static files"]
-        Fallback["Fallback: embedded index.html"]
-    end
-
     Client --> UCreate & URename & UGet & URealtime
     Client --> MCreate & MGet & MRealtime
+    Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DOffer & DGet & DRealtime
     Client --> DocUpload & DocGet & DocRealtime
-    Client --> Token & Ready & Startup & Live & OpenApi & Scalar & Static & Fallback
 ```
 
-- OpenAPI and Scalar are mapped only in development or testing. Static files are
-  served by middleware; unmatched non-file routes fall back to the UI.
+- Other HTTP handling: `GET /antiforgery/token`, health checks at `/ready`,
+  `/startup`, and `/liveness` (any method), embedded static files (GET or HEAD),
+  and an index.html fallback for unmatched non-file routes. OpenAPI
+  (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are mapped only
+  in development or testing.
 - No consumers are registered for `user-errors`, `medewerker-errors`,
   `document-errors`, or `dossier-errors`.
 - Document upload antiforgery validation is disabled in development and testing.
-- Medewerker and Document projectors persist state and their registered consumers
-  publish state updates to their corresponding realtime SSE endpoints.
+- Medewerker, Hypotheekgever, and Document projectors persist state and their
+  registered consumers publish state updates to their corresponding realtime SSE
+  endpoints.
 - Financiering storage is configured, but the financing feature routes and
-  projector are not registered. The dossier offer-request handler also requests
-  a Hypotheekgever repository that AppDbContext does not implement, so it fails
-  before its Financiering lookup or Kafka publishes. No consumer is registered
-  for the `aanvragen` topic.
+  projector are not registered. No consumer is registered for the `aanvragen`
+  topic.

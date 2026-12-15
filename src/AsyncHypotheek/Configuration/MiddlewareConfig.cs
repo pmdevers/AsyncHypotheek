@@ -2,6 +2,7 @@ using AsyncHypotheek.Features.AntiForgery;
 using AsyncHypotheek.Features.Documents;
 using AsyncHypotheek.Features.Dossiers;
 using AsyncHypotheek.Features.Financiering;
+using AsyncHypotheek.Features.Hypotheekgevers;
 using AsyncHypotheek.Features.Medewerkers;
 using AsyncHypotheek.Features.UI;
 using AsyncHypotheek.Features.Users;
@@ -39,6 +40,7 @@ public static class MiddlewareConfig
             app.MapUsers();
             app.MapDocuments();
             app.MapMedewerkers();
+            app.MapHypotheekgevers();
             app.MapFinanciering();
             app.MapUI();
 
