@@ -8,9 +8,9 @@ var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();
 
-var kafka = builder.AddKafka("kafka")
+var kafka = builder.AddRedPanda("kafka")
     .WithDataVolume()
-    .WithKafkaUI();
+    .WithConsole();
 
 // Aspire equivalent of tools/create-topics.sh
 string[] topics =
@@ -24,11 +24,12 @@ string[] topics =
 ];
 
 var createTopics = string.Join(" && ", topics.Select(t =>
-    $"kafka-topics --bootstrap-server kafka:9093 --create --if-not-exists --topic {t}"));
+    $"rpk topic create {t} --brokers kafka:29092 --if-not-exists"));
 
-var kafkaInit = builder.AddContainer("kafka-init", "confluentinc/confluent-local", "7.6.0")
+var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v26.2.3")
+    .WithImageRegistry("docker.redpanda.com")
     .WithEntrypoint("/bin/bash")
-    .WithArgs("-c", createTopics)
+    .WithArgs("-c", $"until rpk cluster info --brokers kafka:29092 >/dev/null 2>&1; do sleep 2; done; {createTopics}")
     .WaitFor(kafka);
 
 builder.AddProject<Projects.AsyncHypotheek>("async-hypotheek")

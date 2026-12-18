@@ -8,7 +8,7 @@
   <ItemGroup>
     <PackageVersion Include="Aspire.AppHost.Sdk" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="13.6.5" />
-    <PackageVersion Include="Aspire.Hosting.Kafka" Version="13.6.5" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.RedPanda" Version="13.6.1" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="13.6.5" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
