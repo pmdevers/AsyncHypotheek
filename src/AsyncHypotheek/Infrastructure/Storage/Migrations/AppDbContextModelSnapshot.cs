@@ -130,28 +130,6 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
 
                     b.ToTable("Medewerkers");
                 });
-
-            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.User", b =>
-                {
-                    b.Property<string>("UserId")
-                        .HasColumnType("text");
-
-                    b.Property<long?>("KafkaOffset")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("PasswordHash")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("UserId");
-
-                    b.ToTable("Users");
-                });
 #pragma warning restore 612, 618
         }
     }

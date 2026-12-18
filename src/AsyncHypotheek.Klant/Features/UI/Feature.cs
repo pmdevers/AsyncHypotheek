@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.FileProviders;
+using System.Reflection;
 
 namespace AsyncHypotheek.Features.UI;
 
@@ -6,11 +7,11 @@ public static class Feature
 {
     extension(WebApplication app)
     {
-        public WebApplication MapUI()
+        public WebApplication MapUI(string? root = "Features/UI/dist")
         {
             app.UseStaticFiles(new StaticFileOptions
             {
-                FileProvider = new ManifestEmbeddedFileProvider(typeof(Feature).Assembly, "Features/UI/Client/dist")
+                FileProvider = new ManifestEmbeddedFileProvider(Assembly.GetCallingAssembly(), root)
             });
 
             app.MapFallback(GetIndexHtml.Handle);

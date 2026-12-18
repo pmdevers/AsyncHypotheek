@@ -1,12 +1,11 @@
 using MinimalKafka.Stream.Aggregate;
 
-namespace AsyncHypotheek.Features.Users;
+namespace AsyncHypotheek.Security.Features.Users;
 
 public static class Feature
 {
     extension(WebApplication app)
     {
-
         public WebApplication MapUsers()
         {
             app.MapProjector<UserProjector>(x =>

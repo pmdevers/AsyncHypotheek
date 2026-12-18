@@ -9,26 +9,25 @@ flowchart LR
     Client["HTTP client"]
 
     subgraph Users["Users"]
-        UCreate["POST /api/users/"]
-        URename["POST /api/users/{userId}/change-username"]
-        UGet["GET /api/users/{id}"]
-        URealtime["GET /api/users/realtime (SSE)"]
+        UGet["GET /api/users/{userId} (Klant)"]
+        URealtime["GET /api/users/{userId}/realtime (Klant, SSE)"]
         UEvents@{ shape: h-cyl, label: "user-events" }
-        UProjector["UserProjector (consumer)"]
+        UProjector["Security UserProjector (consumer)"]
         UState@{ shape: h-cyl, label: "users" }
         UErrors@{ shape: h-cyl, label: "user-errors" }
-        UConsumer["Users.Consumer.Handle"]
+        UConsumer["Klant users stream consumer"]
+        UChannelConsumer["Klant users channel consumer"]
         UChannel["EventChannel&lt;User&gt;"]
-        UStore["User aggregate store"]
+        UStore["Security user aggregate store"]
+        UCache["Klant Redis user repository"]
 
-        UCreate -->|"UserCreated"| UEvents
-        URename -->|"UserNameChanged"| UEvents
         UEvents --> UProjector
         UProjector -->|"state"| UState
         UProjector -->|"error"| UErrors
         UProjector <--> UStore
-        UGet --> UStore
-        UState --> UConsumer --> UChannel --> URealtime
+        UState --> UConsumer --> UCache
+        UGet --> UCache
+        UState --> UChannelConsumer --> UChannel -->|"filter by userId"| URealtime
     end
 
     subgraph Medewerkers["Medewerkers"]
@@ -151,8 +150,9 @@ flowchart LR
         DocState --> DocConsumer --> DocChannel --> DocRealtime
     end
 
-    DB[("PostgreSQL / AppDbContext")]
-    UStore <--> DB
+    DB[("PostgreSQL / AsyncHypotheek")]
+    SecurityDB[("PostgreSQL / AsyncHypotheekSecurity")]
+    UStore <--> SecurityDB
     MStore <--> DB
     MRepo --> DB
     HStore <--> DB
@@ -164,7 +164,7 @@ flowchart LR
     DocStore <--> DB
     DocRepo --> DB
 
-    Client --> UCreate & URename & UGet & URealtime
+    Client --> UGet & URealtime
     Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DAddFin & DOffer & DGet & DRealtime
@@ -177,6 +177,9 @@ flowchart LR
   and an index.html fallback for unmatched non-file routes. OpenAPI
   (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are mapped only
   in development or testing.
+- Security consumes `user-events` and stores projected users in its own
+  `AsyncHypotheekSecurity` database. Klant consumes `users` into Redis and its
+  realtime channel. No user creation or rename HTTP routes are currently mapped.
 - No consumers are registered for `user-errors`, `medewerker-errors`,
   `document-errors`, or `dossier-errors`.
 - Document upload antiforgery validation is disabled in development and testing.

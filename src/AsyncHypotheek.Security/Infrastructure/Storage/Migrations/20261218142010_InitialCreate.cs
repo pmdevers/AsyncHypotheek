@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace AsyncHypotheek.Infrastructure.Storage.Migrations
+namespace AsyncHypotheek.Security.Infrastructure.Storage.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration

@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AsyncHypotheek.Generators\AsyncHypotheek.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\AsyncHypotheek.Shared\AsyncHypotheek.Shared.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.ServiceDefaults\AsyncHypotheek.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup Label="Other">
@@ -40,10 +41,6 @@
   <ItemGroup>
     <PackageReference Update="MessagePackAnalyzer" privateAssets="all" includeAssets="runtime; build; native; contentfiles; analyzers" />
     <PackageReference Update="SonarAnalyzer.CSharp" privateAssets="all" includeAssets="runtime; build; native; contentfiles; analyzers" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Infrastructure\Storage\Migrations\" />
   </ItemGroup>
 
 </Project>

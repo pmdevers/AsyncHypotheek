@@ -1,7 +1,6 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities;
 using AsyncHypotheek.Domain.Entities.Financiering;
-using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -12,7 +11,6 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 {
     public const string KafkaOffsetProperty = "KafkaOffset";
 
-    public DbSet<User> Users { get; set; }
     public DbSet<Dossier> Dossiers { get; set; }
     public DbSet<Document> Documents { get; set; }
     public DbSet<Medewerker> Medewerkers { get; set; }
@@ -40,16 +38,6 @@ public partial class AppDbContext : IRepository<Dossier, DossierId>
 
     public Task<Dossier?> TryFindAsync(DossierId id, CancellationToken cancellationToken = default)
         => Dossiers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-}
-
-public partial class AppDbContext : IRepository<User, Email>
-{
-    public void Add(User entity)
-        => Users.Add(entity);
-    public void Delete(User entity)
-        => Users.Remove(entity);
-    public Task<User?> TryFindAsync(Email id, CancellationToken cancellationToken = default)
-        => Users.FirstOrDefaultAsync(x => x.UserId == id, cancellationToken);
 }
 
 public partial class AppDbContext : IRepository<Document, DocumentId>

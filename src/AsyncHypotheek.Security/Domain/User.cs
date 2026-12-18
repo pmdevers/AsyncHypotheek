@@ -1,6 +1,6 @@
 ﻿using AsyncHypotheek.Shared.Domain.ValueObjects;
 
-namespace AsyncHypotheek.Domain.Entities;
+namespace AsyncHypotheek.Security.Domain;
 
 public record class User
 {

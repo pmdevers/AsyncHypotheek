@@ -1,7 +1,5 @@
-﻿using AsyncHypotheek.Infrastructure.Kafka;
-using AsyncHypotheek.Infrastructure.Storage;
+﻿using AsyncHypotheek.Infrastructure.Storage;
 using FileShare;
-using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Infrastructure;
 
@@ -19,7 +17,7 @@ public static class InfastructureExtensions
 
             services.AddAppDbContext(connectionString);
 
-            services.AddScoped(typeof(IAggregateStore<,>), typeof(AggregateStore<,>));
+
 
 
             logger.ServicesRegistered("Infrastructure");

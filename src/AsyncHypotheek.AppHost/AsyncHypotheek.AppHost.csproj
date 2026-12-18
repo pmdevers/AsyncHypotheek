@@ -1,0 +1,25 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.4.3">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
+    <PackageReference Include="Aspire.Hosting.Kafka" />
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="Aspire.Hosting.Redis" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AsyncHypotheek.Security\AsyncHypotheek.Security.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek\AsyncHypotheek.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.Acceptant\AsyncHypotheek.Acceptant.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.Adviseur\AsyncHypotheek.Adviseur.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.Klant\AsyncHypotheek.Klant.csproj" />
+  </ItemGroup>
+
+</Project>

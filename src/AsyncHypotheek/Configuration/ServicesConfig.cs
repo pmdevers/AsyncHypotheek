@@ -16,6 +16,7 @@ public static class ServiceConfigs
         public WebApplicationBuilder AddServiceConfigs(ILogger logger)
         {
             var services = builder.Services;
+            var configuration = builder.Configuration;
 
             services.AddAntiforgery();
             services.AddOptions();

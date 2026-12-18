@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AsyncHypotheek.Generators\AsyncHypotheek.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\AsyncHypotheek.ServiceDefaults\AsyncHypotheek.ServiceDefaults.csproj" />
   </ItemGroup>
 
 </Project>

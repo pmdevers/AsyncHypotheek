@@ -1,9 +1,9 @@
-﻿using AsyncHypotheek.Domain.Entities;
+﻿using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace AsyncHypotheek.Infrastructure.Storage.Configurations;
+namespace AsyncHypotheek.Security.Infrastructure.Storage.Configurations;
 
 public class UserConfiguration : IEntityTypeConfiguration<User>
 {

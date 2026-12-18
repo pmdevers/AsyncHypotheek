@@ -1,8 +1,8 @@
-﻿using AsyncHypotheek.Domain.Entities;
+﻿using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Shared.Domain.ValueObjects;
 using MinimalKafka.Stream.Aggregate;
 
-namespace AsyncHypotheek.Features.Users;
+namespace AsyncHypotheek.Security.Features.Users;
 
 [AggregateProjector<Email, User>]
 public partial class UserProjector

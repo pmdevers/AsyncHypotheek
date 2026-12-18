@@ -3,8 +3,8 @@ using AsyncHypotheek.Klant.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder
-    .AddLoggerConfigs();
+builder.AddServiceDefaults();
+builder.AddLoggerConfigs();
 
 using var loggerFactory = LoggerFactory.Create(config => config.AddConsole());
 var startupLogger = loggerFactory.CreateLogger<Program>();
@@ -19,5 +19,6 @@ builder
 var app = builder.Build();
 
 app.UseAppMiddleware();
+app.MapDefaultEndpoints();
 
 await app.RunAsync();

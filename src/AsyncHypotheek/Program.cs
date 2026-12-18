@@ -4,12 +4,11 @@ using AsyncHypotheek.Infrastructure;
 var builder = WebApplication.CreateBuilder(args);
 
 builder
+    .AddServiceDefaults()
     .AddLoggerConfigs();
 
 using var loggerFactory = LoggerFactory.Create(config => config.AddConsole());
 var startupLogger = loggerFactory.CreateLogger<Program>();
-
-builder.Services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
 
 builder
     .AddOptionConfigs(startupLogger)

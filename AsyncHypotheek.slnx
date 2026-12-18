@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/Aspire/">
+    <Project Path="src/AsyncHypotheek.AppHost/AsyncHypotheek.AppHost.csproj" />
+    <Project Path="src/AsyncHypotheek.ServiceDefaults/AsyncHypotheek.ServiceDefaults.csproj" />
+  </Folder>
   <Folder Name="/Portals/">
     <Project Path="src/AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj" />
     <Project Path="src/AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj" />
@@ -20,6 +24,7 @@
     <File Path="NuGet.config" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/AsyncHypotheek.Security/AsyncHypotheek.Security.csproj" />
     <Project Path="src/AsyncHypotheek/AsyncHypotheek.csproj" Id="f775e9b3-cb1c-4c91-9796-97a01425a73a" />
   </Folder>
   <Folder Name="/test/" />

@@ -18,6 +18,7 @@ EOSQL
 
 databases=(
     AsyncHypotheek
+    AsyncHypotheekSecurity
 )
 
 for db in "${databases[@]}"; do

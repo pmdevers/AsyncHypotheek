@@ -3,6 +3,8 @@ using AsyncHypotheek.Adviseur.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.AddServiceDefaults();
+
 builder
     .AddLoggerConfigs();
 
@@ -19,5 +21,6 @@ builder
 var app = builder.Build();
 
 app.UseAppMiddleware();
+app.MapDefaultEndpoints();
 
 await app.RunAsync();

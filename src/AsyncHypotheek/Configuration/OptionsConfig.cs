@@ -13,6 +13,13 @@ public static class OptionConfigs
             var configuration = builder.Configuration;
 
             services.Configure<AppDbContextMigrationServiceOptions>(configuration.GetSection(AppDbContextMigrationServiceOptions.SectionName));
+            services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
+
+            var kafkaConnectionString = builder.Configuration.GetConnectionString("kafka");
+            if (!string.IsNullOrWhiteSpace(kafkaConnectionString))
+            {
+                builder.Configuration["Kafka:Common:bootstrap.servers"] = kafkaConnectionString;
+            }
 
             logger.ServicesRegistered("Configuration");
 

@@ -22,6 +22,8 @@ public static class GetUser
             return Results.NotFound();
         }
 
-        return Results.Ok(user);
+        return Results.Ok(new Response(user.UserId, user.Name));
     }
+
+    public record Response(Email Email, string Name);
 }
