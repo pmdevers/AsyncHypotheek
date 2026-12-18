@@ -1,7 +1,7 @@
-using MinimalKafka.Stream.Aggregate;
 using AsyncHypotheek.Domain.Entities.Financiering;
+using MinimalKafka.Stream.Aggregate;
 
-namespace AsyncHypotheek.Features.Financiering;
+namespace AsyncHypotheek.Features.Financieren;
 
 [AggregateProjector<FinancieringId, Domain.Entities.Financiering.Financiering>]
 public partial class FinancieringProjector

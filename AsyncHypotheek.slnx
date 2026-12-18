@@ -4,6 +4,10 @@
     <Project Path="src/AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj" />
     <Project Path="src/AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj" />
   </Folder>
+  <Folder Name="/Shared/">
+    <Project Path="src/AsyncHypotheek.Generators/AsyncHypotheek.Generators.csproj" />
+    <Project Path="src/AsyncHypotheek.Shared/AsyncHypotheek.Shared.csproj" Id="8e3e010a-f8a5-4ae9-9bde-df3c57908fc0" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
     <File Path=".editorconfig" />
@@ -16,7 +20,6 @@
     <File Path="NuGet.config" />
   </Folder>
   <Folder Name="/src/">
-    <Project Path="src/AsyncHypotheek.Generators/AsyncHypotheek.Generators.csproj" />
     <Project Path="src/AsyncHypotheek/AsyncHypotheek.csproj" Id="f775e9b3-cb1c-4c91-9796-97a01425a73a" />
   </Folder>
   <Folder Name="/test/" />

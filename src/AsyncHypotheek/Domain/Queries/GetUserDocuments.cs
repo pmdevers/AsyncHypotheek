@@ -1,5 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Entities;
-using AsyncHypotheek.Domain.ValueObjects;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 
 namespace AsyncHypotheek.Domain.Queries;
 

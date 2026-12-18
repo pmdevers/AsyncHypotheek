@@ -1,5 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Entities;
-using AsyncHypotheek.Domain.ValueObjects;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 

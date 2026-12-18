@@ -1,7 +1,7 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities;
 using AsyncHypotheek.Domain.Entities.Financiering;
-using AsyncHypotheek.Domain.ValueObjects;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 

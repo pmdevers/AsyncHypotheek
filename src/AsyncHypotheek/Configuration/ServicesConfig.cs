@@ -1,5 +1,6 @@
 ﻿using AsyncHypotheek.Domain.Abstractions;
-using AsyncHypotheek.Infrastructure.Channels;
+using AsyncHypotheek.Features.Channels;
+using AsyncHypotheek.Shared.Features.OpenApi;
 using FileShare;
 using MinimalKafka;
 using MinimalKafka.Dashboard;
@@ -20,17 +21,13 @@ public static class ServiceConfigs
             services.AddOptions();
             services.AddOpenApi(x =>
             {
-                x.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } parentType
-                    ? $"{parentType.Name}{type.Type.Name}"
-                    : type.Type.Name;
-                x.AddSchemaTransformer<ValueObjectSchemaTransformer>();
+                x.WithValueObjects();
             });
             services.AddHealthChecks();
 
             services.AddMinimalKafkaDashboard();
 
-            services.AddSingleton(typeof(EventChannel<>));
-
+            services.AddEventChannels();
 
             services.AddMinimalKafka(config =>
             {

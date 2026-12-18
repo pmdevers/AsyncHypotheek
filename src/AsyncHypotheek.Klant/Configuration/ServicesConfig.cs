@@ -1,5 +1,6 @@
-using AsyncHypotheek.Klant.Domain.Abstractions;
-using AsyncHypotheek.Klant.Infrastructure.Channels;
+using AsyncHypotheek.Domain.Abstractions;
+using AsyncHypotheek.Features.Channels;
+using AsyncHypotheek.Shared.Features.OpenApi;
 using MinimalKafka;
 using MinimalKafka.Dashboard;
 using MinimalKafka.Serialization;
@@ -18,10 +19,7 @@ public static class ServiceConfigs
             services.AddOptions();
             services.AddOpenApi(x =>
             {
-                x.CreateSchemaReferenceId = type => type.Type.DeclaringType is { } parentType
-                    ? $"{parentType.Name}{type.Type.Name}"
-                    : type.Type.Name;
-                x.AddSchemaTransformer<ValueObjectSchemaTransformer>();
+                x.WithValueObjects();
             });
 
             services.AddHealthChecks();

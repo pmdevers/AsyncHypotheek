@@ -2,7 +2,7 @@ using AsyncHypotheek.Domain.Entities.Financiering;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 
-namespace AsyncHypotheek.Features.Financiering;
+namespace AsyncHypotheek.Features.Financieren;
 
 public static class CreateFinanciering
 {

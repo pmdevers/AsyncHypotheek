@@ -1,5 +1,5 @@
 using AsyncHypotheek.Domain.Entities;
-using AsyncHypotheek.Infrastructure.Channels;
+using AsyncHypotheek.Features.Channels;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AsyncHypotheek.Features.Hypotheekgevers;

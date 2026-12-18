@@ -1,12 +1,13 @@
-using AsyncHypotheek.Klant.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 
 namespace AsyncHypotheek.Klant.Domain;
 
-public class User : IIdentifiable<string>
+public class User : IIdentifiable<Email>
 {
-    public required string UserId { get; init; }
+    public required Email UserId { get; init; }
     public required string Name { get; init; }
     public required string PasswordHash { get; init; }
 
-    string IIdentifiable<string>.Id => UserId;
+    Email IIdentifiable<Email>.Id => UserId;
 }

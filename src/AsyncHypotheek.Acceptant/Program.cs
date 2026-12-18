@@ -1,5 +1,5 @@
-using AsyncHypotheek.Adviseur.Configuration;
-using AsyncHypotheek.Adviseur.Infrastructure;
+using AsyncHypotheek.Acceptant.Configuration;
+using AsyncHypotheek.Acceptant.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 

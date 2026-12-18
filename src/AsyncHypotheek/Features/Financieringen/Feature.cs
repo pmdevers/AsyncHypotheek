@@ -1,7 +1,7 @@
 using MinimalKafka;
 using MinimalKafka.Stream.Aggregate;
 
-namespace AsyncHypotheek.Features.Financiering;
+namespace AsyncHypotheek.Features.Financieren;
 
 public static class Feature
 {

@@ -1,4 +1,4 @@
-using AsyncHypotheek.Klant.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
 using Microsoft.Extensions.Caching.Distributed;
 using System.Globalization;
 using System.Text.Json;

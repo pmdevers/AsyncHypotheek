@@ -1,4 +1,4 @@
-using AsyncHypotheek.Klant.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Klant.Infrastructure.Storage;
 
 namespace AsyncHypotheek.Klant.Infrastructure;

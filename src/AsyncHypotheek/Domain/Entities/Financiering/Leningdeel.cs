@@ -1,4 +1,4 @@
-﻿using AsyncHypotheek.Domain.ValueObjects;
+﻿using AsyncHypotheek.Shared.Domain.ValueObjects;
 
 namespace AsyncHypotheek.Domain.Entities.Financiering;
 

@@ -8,8 +8,6 @@
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
     <UserSecretsId>648cce83-f170-4dfe-84ff-4159386d8f0f</UserSecretsId>
     <DockerfileContext>..\..</DockerfileContext>
-
-    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,15 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AsyncHypotheek.Generators\AsyncHypotheek.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\AsyncHypotheek.Shared\AsyncHypotheek.Shared.csproj" />
   </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="Features\UI\Client\dist\**\*" />
-  </ItemGroup>
-
-  <Target Name="EnsureClientBuilt" BeforeTargets="PrepareForBuild">
-    <Error Condition="!Exists('Features\UI\Client\dist\index.html')" Text="Build the UI first: cd Features\UI\Client and run bun install --frozen-lockfile followed by bun run build." />
-  </Target>
 
   <ItemGroup Label="Other">
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />

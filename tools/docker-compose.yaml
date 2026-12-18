@@ -10,6 +10,17 @@ services:
       timeout: 3s
       retries: 5
 
+  redisinsight:
+    image: redis/redisinsight:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5540:5540"
+    depends_on:
+      redis:
+        condition: service_healthy
+    volumes:
+      - redisinsight_data:/data
+
   postgres:
     image: postgres:16
     container_name: postgres
@@ -140,6 +151,8 @@ networks:
         - subnet: 10.89.3.0/24
 
 volumes:
+  redisinsight_data:
+    driver: local
   postgres_data:
     driver: local
   pgadmin_data:

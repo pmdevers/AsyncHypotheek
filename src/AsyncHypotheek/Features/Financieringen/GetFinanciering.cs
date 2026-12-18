@@ -2,7 +2,7 @@ using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities.Financiering;
 using Microsoft.AspNetCore.Mvc;
 
-namespace AsyncHypotheek.Features.Financiering;
+namespace AsyncHypotheek.Features.Financieren;
 
 public static class GetFinanciering
 {

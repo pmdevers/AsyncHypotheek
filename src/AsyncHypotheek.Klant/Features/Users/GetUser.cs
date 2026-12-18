@@ -1,4 +1,6 @@
-using AsyncHypotheek.Klant.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
+using AsyncHypotheek.Klant.Domain;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AsyncHypotheek.Klant.Features.Users;
@@ -9,10 +11,10 @@ public static class GetUser
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IUnitOfWork unitOfWork,
-        [FromRoute] string userId
+        [FromRoute] Email userId
         )
     {
-        var repository = unitOfWork.GetRepository<User, string>();
+        var repository = unitOfWork.GetRepository<User, Email>();
         var user = await repository.TryFindAsync(userId);
 
         if (user is null)
