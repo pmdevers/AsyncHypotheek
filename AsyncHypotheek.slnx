@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/Portals/">
+    <Project Path="src/AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj" />
+    <Project Path="src/AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj" />
+    <Project Path="src/AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path=".dockerignore" />
     <File Path=".editorconfig" />

@@ -1,13 +1,14 @@
-using AsyncHypotheek.Domain.ValueObjects;
+using AsyncHypotheek.Adviseur.Domain.ValueObjects;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 using System.ComponentModel.DataAnnotations;
 
-namespace AsyncHypotheek.Features.Users;
+namespace AsyncHypotheek.Adviseur.Features.Users;
 
 public static class ChangeUsername
 {
     public const string Route = "/{userId}/change-username";
+    public const string Topic = "user-events";
 
     public record Request([Required] string NewUsername);
 
@@ -17,7 +18,8 @@ public static class ChangeUsername
         [FromBody] Request request
         )
     {
-        await producer.ProduceAsync(UserProjector.EventsTopic, userId, new UserNameChanged(request.NewUsername));
+        await producer.ProduceAsync(Topic, userId, new UserNameChanged(request.NewUsername));
         return Results.Accepted($"/api/users/{userId}");
     }
+    public record UserNameChanged(string Name);
 }
