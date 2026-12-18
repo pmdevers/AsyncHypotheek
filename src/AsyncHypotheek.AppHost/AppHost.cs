@@ -9,8 +9,12 @@ var redis = builder.AddRedis("redis")
     .WithRedisInsight();
 
 var kafka = builder.AddRedPanda("kafka")
-    .WithDataVolume()
-    .WithConsole();
+    .WithImage("redpandadata/redpanda", "v24.2.5")
+    .WithImageRegistry("docker.io")
+    .WithDataVolume("asynchypotheek-redpanda-v24-data")
+    .WithConsole(console => console
+        .WithImage("redpandadata/console", "v2.7.2")
+        .WithImageRegistry("docker.io"));
 
 // Aspire equivalent of tools/create-topics.sh
 string[] topics =
@@ -23,11 +27,15 @@ string[] topics =
     "financiering-events", "financiering-errors", "financiering",
 ];
 
-var createTopics = string.Join(" && ", topics.Select(t =>
-    $"rpk topic create {t} --brokers kafka:29092 --if-not-exists"));
+var createTopics = $"for topic in {string.Join(" ", topics)}; do " +
+    "if output=$(rpk topic create \"$topic\" --brokers kafka:29092 2>&1); then " +
+    "printf '%s\\n' \"$output\"; " +
+    "elif [[ \"$output\" == *\"TOPIC_ALREADY_EXISTS:\"* ]]; then " +
+    "printf '%s\\n' \"$output\"; " +
+    "else printf '%s\\n' \"$output\" >&2; exit 1; fi; done";
 
-var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v26.2.3")
-    .WithImageRegistry("docker.redpanda.com")
+var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v24.2.5")
+    .WithImageRegistry("docker.io")
     .WithEntrypoint("/bin/bash")
     .WithArgs("-c", $"until rpk cluster info --brokers kafka:29092 >/dev/null 2>&1; do sleep 2; done; {createTopics}")
     .WaitFor(kafka);
