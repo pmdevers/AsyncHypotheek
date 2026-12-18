@@ -35,6 +35,7 @@
     <PackageVersion Include="Serilog.Settings.Configuration" Version="10.0.1" />
     <PackageVersion Include="Serilog.Sinks.Console" Version="6.1.1" />
     <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+    <PackageVersion Include="TUnit" Version="1.65.0" />
   </ItemGroup>
   <ItemGroup>
     <!--Disabled for now because of bin and obj bug-->

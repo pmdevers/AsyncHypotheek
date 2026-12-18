@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <OutputType>Exe</OutputType>
+    <AspireUseCliBundle>true</AspireUseCliBundle>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,6 +16,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AsyncHypotheek.FinancielePositie\AsyncHypotheek.FinancielePositie.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Security\AsyncHypotheek.Security.csproj" />
     <ProjectReference Include="..\AsyncHypotheek\AsyncHypotheek.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Acceptant\AsyncHypotheek.Acceptant.csproj" />

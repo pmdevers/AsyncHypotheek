@@ -4,6 +4,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithPgAdmin();
 var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
 var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
+var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
 
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();
@@ -25,6 +26,7 @@ string[] topics =
     "medewerker-events", "medewerker-errors", "medewerkers",
     "hypotheekgever-events", "hypotheekgever-errors", "hypotheekgevers",
     "financiering-events", "financiering-errors", "financiering",
+    "leningdeel-events", "leningdeel-errors", "leningdelen",
 ];
 
 var createTopics = $"for topic in {string.Join(" ", topics)}; do " +
@@ -40,7 +42,7 @@ var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v24
     .WithArgs("-c", $"until rpk cluster info --brokers kafka:29092 >/dev/null 2>&1; do sleep 2; done; {createTopics}")
     .WaitFor(kafka);
 
-builder.AddProject<Projects.AsyncHypotheek>("async-hypotheek")
+var hypotheek = builder.AddProject<Projects.AsyncHypotheek>("async-hypotheek")
     .WithReference(appDb)
     .WithReference(kafka)
     .WaitFor(appDb)
@@ -74,5 +76,14 @@ builder.AddProject<Projects.AsyncHypotheek_Security>("security")
     .WaitFor(securityDb)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
+
+builder.AddProject<Projects.AsyncHypotheek_FinancielePositie>("financiele-positie")
+    .WithReference(financielePositieDb)
+    .WithReference(kafka)
+    .WithReference(hypotheek)
+    .WaitFor(financielePositieDb)
+    .WaitFor(kafka)
+    .WaitForCompletion(kafkaInit)
+    .WaitFor(hypotheek);
 
 await builder.Build().RunAsync();

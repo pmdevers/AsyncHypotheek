@@ -1,20 +1,24 @@
 ﻿using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.FileProviders;
+using System.Reflection;
 
-namespace AsyncHypotheek.Features.UI;
+namespace AsyncHypotheek.Shared.Features.UI;
 
 public static class Feature
 {
     extension(WebApplication app)
     {
-        public WebApplication MapUI()
+        public WebApplication MapUI(Assembly? resources = null, string? root = null)
         {
+            var ass = resources ?? Assembly.GetCallingAssembly();
+            var r = root ?? "Features/UI/dist";
+
             app.UseStaticFiles(new StaticFileOptions
             {
-                FileProvider = new ManifestEmbeddedFileProvider(typeof(Feature).Assembly, "Features/UI/Client/dist")
+                FileProvider = new ManifestEmbeddedFileProvider(ass, r)
             });
 
-            app.MapFallback(GetIndexHtml.Handle);
+            app.MapFallback(() => GetIndexHtml.Handle(ass, r));
 
             return app;
         }

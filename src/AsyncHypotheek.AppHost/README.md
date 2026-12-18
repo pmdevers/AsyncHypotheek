@@ -1,5 +1,9 @@
 # AsyncHypotheek AppHost
 
+The Aspire Dashboard uses `https://localhost:18888` with the AppHost's `https`
+launch profile in Visual Studio or `dotnet run`, and with the Aspire CLI's
+`https` profile. The dashboard login token can change on each restart.
+
 The Aspire Redpanda v24.2.5 broker stores its data in the named container volume
 `asynchypotheek-redpanda-v24-data`. Kafka API topics, retained messages, and
 consumer offsets survive normal AppHost stops and starts on the same container

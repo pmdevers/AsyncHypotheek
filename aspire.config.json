@@ -1,0 +1,10 @@
+{
+  "$schema": "https://aspire.dev/reference/cli/configuration/schema.json",
+  "profiles": {
+    "https": {
+      "environmentVariables": {
+        "ASPNETCORE_URLS": "https://localhost:18888"
+      }
+    }
+  }
+}

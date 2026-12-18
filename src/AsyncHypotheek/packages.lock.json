@@ -840,6 +840,7 @@
         "type": "Project",
         "dependencies": {
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
+          "Microsoft.Extensions.FileProviders.Embedded": "[11.0.0, )",
           "MinimalKafka": "[0.19.0-alpha002, )"
         }
       },

@@ -45,11 +45,15 @@ public class RedisUnitOfWork(IDistributedCache cache) : IUnitOfWork
         where T : notnull
         where TId : notnull
     {
-        public async Task<T?> TryFindAsync(TId id, CancellationToken cancellationToken = default)
+        public Task<T?> TryFindAsync(TId id, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(id);
+            return TryFindAsyncCore(CreateKey(id), cancellationToken);
+        }
 
-            var value = await cache.GetStringAsync(CreateKey(id), cancellationToken);
+        private async Task<T?> TryFindAsyncCore(string key, CancellationToken cancellationToken)
+        {
+            var value = await cache.GetStringAsync(key, cancellationToken);
             return value is null ? default : JsonSerializer.Deserialize<T>(value);
         }
 

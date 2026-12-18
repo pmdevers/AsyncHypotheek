@@ -15,8 +15,15 @@ public class EventChannel<T>
 
     public async IAsyncEnumerable<Message> Subscribe([EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var channel = Channel.CreateUnbounded<T>();
-        _subscribers.Add(channel);
+        var channel = Channel.CreateBounded<T>(new BoundedChannelOptions(100)
+        {
+            FullMode = BoundedChannelFullMode.DropOldest,
+            SingleReader = true
+        });
+        lock (_subscribers)
+        {
+            _subscribers.Add(channel);
+        }
 
         try
         {
@@ -34,11 +41,19 @@ public class EventChannel<T>
         }
     }
 
-    public async Task PublishAsync(T @event, CancellationToken cancellationToken)
+    public Task PublishAsync(T @event, CancellationToken cancellationToken)
     {
-        foreach (var subscriber in _subscribers)
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (_subscribers)
         {
-            await subscriber.Writer.WriteAsync(@event, cancellationToken);
+            foreach (var subscriber in _subscribers)
+            {
+                if (subscriber.Writer.TryWrite(@event))
+                    continue;
+                throw new InvalidOperationException("Unable to publish to an active event subscriber.");
+            }
         }
+
+        return Task.CompletedTask;
     }
 }

@@ -6,11 +6,20 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableSdkContainerDebugging>True</EnableSdkContainerDebugging>
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
 
+  <ItemGroup Label="UI">
+    <Content Remove="Features\UI\**\*" />
+    <None Remove="Features\UI\**\*" />
+    <EmbeddedResource Remove="Features\UI\**\*" />
+    <EmbeddedResource Include="Features\UI\dist\**\*" />
+  </ItemGroup>
+  
   <ItemGroup Label="Other">
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="MinimalKafka" />
     <PackageReference Include="MinimalKafka.Dashboard" />

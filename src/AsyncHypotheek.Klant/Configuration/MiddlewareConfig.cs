@@ -1,4 +1,6 @@
+using AsyncHypotheek.Features.AntiForgery;
 using AsyncHypotheek.Klant.Features.Users;
+using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.Klant.Configuration;
@@ -19,7 +21,9 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
+            app.MapAntiForgery();
             app.MapUsers();
+            app.MapUI();
 
             return app;
         }

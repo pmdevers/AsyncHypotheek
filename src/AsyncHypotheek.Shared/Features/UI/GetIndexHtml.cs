@@ -1,25 +1,24 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
+using System.Reflection;
 using System.Text;
 
-namespace AsyncHypotheek.Features.UI;
+namespace AsyncHypotheek.Shared.Features.UI;
 
 internal static class GetIndexHtml
 {
-    private static readonly Lazy<string> _indexHtml = new(LoadIndexHtml, LazyThreadSafetyMode.ExecutionAndPublication);
-
-    internal static IResult Handle()
+    internal static IResult Handle(Assembly resources, string root)
     {
-        return Results.Content(_indexHtml.Value, "text/html");
+        return Results.Content(LoadIndexHtml(resources, root), "text/html");
     }
 
-    private static string LoadIndexHtml()
+    private static string LoadIndexHtml(Assembly resources, string root)
     {
-        var provider = new ManifestEmbeddedFileProvider(typeof(GetIndexHtml).Assembly, "Features/UI/Client/dist");
+        var provider = new ManifestEmbeddedFileProvider(resources, root);
         var file = provider.GetFileInfo("index.html");
         if (!file.Exists)
         {
-            throw new InvalidOperationException("Embedded UI resource 'Features/UI/Client/dist/index.html' was not found. Build the client before building the .NET application.");
+            throw new InvalidOperationException($"Embedded UI resource '{root}/index.html' was not found. Build the client before building the .NET application.");
         }
 
         using var stream = file.CreateReadStream();
