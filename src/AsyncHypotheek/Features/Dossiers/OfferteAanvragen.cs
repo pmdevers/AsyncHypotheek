@@ -1,9 +1,10 @@
 using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Domain.Entities;
 using AsyncHypotheek.Domain.Entities.Financiering;
-using AsyncHypotheek.Features.Dossiers;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
+
+namespace AsyncHypotheek.Features.Dossiers;
 
 public class OfferteAanvragen
 {

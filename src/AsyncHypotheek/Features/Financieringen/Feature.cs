@@ -7,7 +7,7 @@ public static class Feature
 {
     extension(WebApplication app)
     {
-        public WebApplication MapFinanciering()
+        public WebApplication MapFinancieringen()
         {
             app.MapTopic(Consumer.Topic, Consumer.Handle);
             app.MapProjector<FinancieringProjector>(x =>
