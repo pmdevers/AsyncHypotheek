@@ -1,4 +1,4 @@
-using AsyncHypotheek.FinancielePositie.Domain;
+using AsyncHypotheek.FinancieringsOpzet.Domain;
 using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

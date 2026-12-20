@@ -17,6 +17,22 @@
           "Microsoft.OpenApi": "[2.13.0, 3.0.0)"
         }
       },
+      "MinimalKafka": {
+        "type": "Direct",
+        "requested": "[0.19.0-alpha002, )",
+        "resolved": "0.19.0-alpha002",
+        "contentHash": "mE/BMAVpbs87P48YgI8rcMHwmJwzCf1j1+2LfXwb5BHEWWEqIqqnbbmwKKw8J3Guhk3VNLu7pDYPLkJPw8zJww==",
+        "dependencies": {
+          "Confluent.Kafka": "2.16.0",
+          "Confluent.SchemaRegistry": "2.16.0",
+          "Confluent.SchemaRegistry.Serdes.Avro": "2.16.0",
+          "Confluent.SchemaRegistry.Serdes.Protobuf": "2.16.0",
+          "Microsoft.Extensions.Hosting": "11.0.0",
+          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
+          "System.Linq.Async": "7.0.1",
+          "System.Text.Json": "11.0.1"
+        }
+      },
       "Scalar.AspNetCore": {
         "type": "Direct",
         "requested": "[3.0.1, )",
@@ -624,16 +640,6 @@
           "MinimalKafka": "[0.19.0-alpha002, )"
         }
       },
-      "Microsoft.CodeAnalysis.CSharp": {
-        "type": "CentralTransitive",
-        "requested": "[4.14.0, )",
-        "resolved": "5.0.0",
-        "contentHash": "5DSyJ9bk+ATuDy7fp2Zt0mJStDVKbBoiz1DyfAwSa+k4H4IwykAUcV3URelw5b8/iVbfSaOwkwmPUZH6opZKCw==",
-        "dependencies": {
-          "Microsoft.CodeAnalysis.Analyzers": "3.11.0",
-          "Microsoft.CodeAnalysis.Common": "[5.0.0]"
-        }
-      },
       "Microsoft.Extensions.Caching.StackExchangeRedis": {
         "type": "CentralTransitive",
         "requested": "[10.0.10, )",
@@ -676,22 +682,6 @@
         "requested": "[2.13.1, )",
         "resolved": "2.13.0",
         "contentHash": "wavlgBYnn7uU/ZGhFHNl0UlDOlwz+6KRduKkqdCCbfxxANaQ1rmBpETVGdwXanAM6twQOxsvI3CBEGF4OScbeQ=="
-      },
-      "MinimalKafka": {
-        "type": "CentralTransitive",
-        "requested": "[0.19.0-alpha002, )",
-        "resolved": "0.19.0-alpha002",
-        "contentHash": "mE/BMAVpbs87P48YgI8rcMHwmJwzCf1j1+2LfXwb5BHEWWEqIqqnbbmwKKw8J3Guhk3VNLu7pDYPLkJPw8zJww==",
-        "dependencies": {
-          "Confluent.Kafka": "2.16.0",
-          "Confluent.SchemaRegistry": "2.16.0",
-          "Confluent.SchemaRegistry.Serdes.Avro": "2.16.0",
-          "Confluent.SchemaRegistry.Serdes.Protobuf": "2.16.0",
-          "Microsoft.Extensions.Hosting": "11.0.0",
-          "Microsoft.Extensions.Logging.Abstractions": "11.0.0",
-          "System.Linq.Async": "7.0.1",
-          "System.Text.Json": "11.0.1"
-        }
       },
       "OpenTelemetry.Exporter.OpenTelemetryProtocol": {
         "type": "CentralTransitive",

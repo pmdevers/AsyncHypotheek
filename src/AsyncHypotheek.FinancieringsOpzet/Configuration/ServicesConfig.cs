@@ -12,7 +12,7 @@ public static class ServiceConfigs
         public WebApplicationBuilder AddServiceConfigs()
         {
             builder.Services.AddOpenApi();
-            builder.Services.AddEventChannels();
+            builder.Services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
             builder.Services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
             builder.Services.Configure<KafkaOptions>(options =>
             {

@@ -5,6 +5,7 @@ var postgres = builder.AddPostgres("postgres")
 var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
 var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
 var financieringsOpzetDb = postgres.AddDatabase("financieringsopzetdb", "AsyncHypotheekFinancieringsOpzet");
+var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
 
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();

@@ -30,7 +30,7 @@ public class CreateLeningdeelTests
 
         await Assert.That(((IStatusCodeHttpResult)result).StatusCode).IsEqualTo(202);
         await Assert.That(producer.Topic).IsEqualTo(LeningdeelProjector.EventsTopic);
-        await Assert.That(producer.Key).IsEqualTo((object)producer.Event!.Id);
+        await Assert.That(producer.Key).IsEqualTo(producer.Event!.Id);
         await Assert.That(producer.Event.FinancieringId).IsEqualTo(financieringId);
         await Assert.That(producer.Event.Looptijd).IsEqualTo(120);
         await Assert.That(producer.Event.Rentevasteperiode).IsEqualTo(60);
