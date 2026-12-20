@@ -1,6 +1,7 @@
 using AsyncHypotheek.Adviseur.Features.AntiForgery;
 using AsyncHypotheek.Adviseur.Features.Users;
 using AsyncHypotheek.Adviseur.Features.Version;
+using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.Adviseur.Configuration;
@@ -24,6 +25,7 @@ public static class MiddlewareConfig
             app.MapAntiForgery();
             app.MapVersion();
             app.MapUsers();
+            app.MapUI();
 
             return app;
         }

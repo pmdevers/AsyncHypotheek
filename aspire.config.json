@@ -6,5 +6,8 @@
         "ASPNETCORE_URLS": "https://localhost:18888"
       }
     }
+  },
+  "appHost": {
+    "path": "src/AsyncHypotheek.AppHost/AsyncHypotheek.AppHost.csproj"
   }
 }

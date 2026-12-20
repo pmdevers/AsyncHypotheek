@@ -1,0 +1,15 @@
+# Architecture decision records
+
+Format: `NNNN-title.md` with Status, Date, Context, Decision, Consequences.
+Add a new ADR for material decisions; supersede rather than rewrite old ones.
+
+| ADR | Decision |
+| --- | --- |
+| [0001](0001-no-http-between-services.md) | No HTTP between services |
+| [0002](0002-event-driven-aggregate-flow.md) | Event-driven aggregate flow |
+| [0003](0003-vertical-feature-slices.md) | Vertical feature slices and service layout |
+| [0004](0004-strongly-typed-ids-and-value-objects.md) | Strongly typed IDs and value objects |
+| [0005](0005-dutch-domain-language.md) | Dutch domain language |
+| [0006](0006-testing-conventions.md) | Testing conventions |
+| [0007](0007-technology-stack-and-build-hygiene.md) | Technology stack and build hygiene |
+| [0008](0008-frontend-technology-and-embedding.md) | Frontend technology and embedded delivery |

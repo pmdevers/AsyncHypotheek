@@ -19,7 +19,7 @@ Verified baseline: .NET 10 / C# 14; Aspire AppHost; PostgreSQL; Redis; Redpanda;
 ## Important constraints
 
 - Preserve existing application architecture and public contracts by default.
-- Keep `docs/FlowChart.md` current when HTTP routes, Kafka topics/consumers, projectors, or related data flows change. Its specific maintenance rules remain in `AGENTS.md`.
+- Keep each service's `FlowChart.md` (in its project root) current when HTTP routes, Kafka topics/consumers, projectors, or related data flows change. Its specific maintenance rules remain in `AGENTS.md`.
 - TUnit is the selected convention for new tests, but no TUnit package, test project, or CI workflow was found at the inspected baseline. Establish and verify the runner before authoring test suites.
 - Aspire SDK/package alignment needs checking: AppHost declares SDK `13.4.3`, while central Aspire Hosting package versions are `13.6.5`.
 - Security service separation is visible, but a complete authentication/authorization policy flow has not been established by the inspected files.

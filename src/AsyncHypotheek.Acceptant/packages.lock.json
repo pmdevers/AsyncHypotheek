@@ -26,6 +26,15 @@
           "StackExchange.Redis": "2.7.27"
         }
       },
+      "Microsoft.Extensions.FileProviders.Embedded": {
+        "type": "Direct",
+        "requested": "[11.0.0, )",
+        "resolved": "11.0.0",
+        "contentHash": "oEAGGta0lOG28Puez9be7pcsf+138MrEqN7UNlC/S/HKVj7L0iZtUyfS1hpAKnFmqwmAUgAzyU0CU7cXrlyAiQ==",
+        "dependencies": {
+          "Microsoft.Extensions.FileProviders.Abstractions": "11.0.0"
+        }
+      },
       "Microsoft.OpenApi": {
         "type": "Direct",
         "requested": "[2.13.1, )",
@@ -657,13 +666,12 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.17.0, )"
         }
       },
-      "Microsoft.Extensions.FileProviders.Embedded": {
-        "type": "CentralTransitive",
-        "requested": "[11.0.0, )",
-        "resolved": "11.0.0",
-        "contentHash": "oEAGGta0lOG28Puez9be7pcsf+138MrEqN7UNlC/S/HKVj7L0iZtUyfS1hpAKnFmqwmAUgAzyU0CU7cXrlyAiQ==",
+      "asynchypotheek.shared": {
+        "type": "Project",
         "dependencies": {
-          "Microsoft.Extensions.FileProviders.Abstractions": "11.0.0"
+          "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
+          "Microsoft.Extensions.FileProviders.Embedded": "[11.0.0, )",
+          "MinimalKafka": "[0.19.0-alpha002, )"
         }
       },
       "Microsoft.Extensions.Http.Resilience": {

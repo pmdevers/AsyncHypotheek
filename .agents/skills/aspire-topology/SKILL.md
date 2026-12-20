@@ -34,4 +34,4 @@ Use the actual solution's documented Aspire commands and verify the affected res
 - `src/AsyncHypotheek.ServiceDefaults/Extensions.cs` — service discovery, HTTP resilience, health checks, and OpenTelemetry defaults.
 - `Directory.Packages.props` — centrally managed Aspire package versions.
 
-Note: the AppHost project declares `Aspire.AppHost.Sdk/13.4.3`, while central package versions list Aspire Hosting packages at `13.6.5`. Verify the effective SDK/package combination before changing versions. No CI workflow or documented Aspire run command was found in the inspected tree.
+Note: the AppHost project uses `Microsoft.NET.Sdk` with explicit `Aspire.Hosting.*` package references (17.0.2) and registers services with `AddDotnetProject(name, path)` instead of `ProjectReference` + `AddProject<T>`. No CI workflow or documented Aspire run command was found in the inspected tree.

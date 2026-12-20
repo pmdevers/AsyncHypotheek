@@ -13,7 +13,6 @@
     <Content Remove="Features\UI\**\*" />
     <None Remove="Features\UI\**\*" />
     <EmbeddedResource Remove="Features\UI\**\*" />
-    <EmbeddedResource Include="Features\UI\dist\**\*" />
   </ItemGroup>
   
   <ItemGroup Label="Other">
@@ -34,5 +33,7 @@
     <ProjectReference Include="..\AsyncHypotheek.Shared\AsyncHypotheek.Shared.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.ServiceDefaults\AsyncHypotheek.ServiceDefaults.csproj" />
   </ItemGroup>
+
+  <Import Project="..\Frontend.targets" />
 
 </Project>

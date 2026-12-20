@@ -1,3 +1,4 @@
+using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.Acceptant.Configuration;
@@ -17,6 +18,8 @@ public static class MiddlewareConfig
                 app.MapOpenApi();
                 app.MapScalarApiReference("/openapi");
             }
+
+            app.MapUI();
 
             return app;
         }

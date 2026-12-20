@@ -1,0 +1,28 @@
+<Project>
+
+  <PropertyGroup>
+    <UiDir>$(MSBuildProjectDirectory)\Features\UI\</UiDir>
+    <BuildFrontend Condition="'$(BuildFrontend)' == ''">true</BuildFrontend>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <UiInput Include="$(UiDir)src\**\*;$(UiDir)index.html;$(UiDir)package.json;$(UiDir)bun.lock;$(UiDir)vite.config.ts;$(UiDir)tsconfig.json" />
+  </ItemGroup>
+
+  <Target Name="BuildFrontend"
+          BeforeTargets="BeforeBuild"
+          Condition="'$(BuildFrontend)' == 'true' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="@(UiInput)"
+          Outputs="$(UiDir)dist\index.html">
+    <Exec Command="bun install --frozen-lockfile" WorkingDirectory="$(UiDir)" />
+    <Exec Command="bun run build" WorkingDirectory="$(UiDir)" />
+  </Target>
+
+  <!-- dist is produced during the build, so it is included after the frontend build instead of at evaluation time. -->
+  <Target Name="EmbedFrontend" AfterTargets="BuildFrontend" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <EmbeddedResource Include="$(UiDir)dist\**\*" />
+    </ItemGroup>
+  </Target>
+
+</Project>

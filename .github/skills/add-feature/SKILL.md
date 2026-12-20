@@ -69,7 +69,7 @@ Eén klasse per bestand, namespace `AsyncHypotheek.<Project>.Features.<Feature>`
    aan de lijst in `src\AsyncHypotheek.AppHost\AppHost.cs` **en**
    `tools\create-topics.sh`. Het project moet in AppHost `.WithReference(kafka)`,
    `.WaitFor(kafka)` en `.WaitForCompletion(kafkaInit)` hebben.
-5. Documentatie: werk `docs\FlowChart.md` bij volgens `AGENTS.md`: subgraph met
+5. Documentatie: werk `FlowChart.md` in de projectroot van de service bij volgens `AGENTS.md`: subgraph met
    endpoints (methode, volledige route, SSE), topics als `h-cyl`, projector,
    consumer, channel, store, database; noteer ontbrekende consumers, bijvoorbeeld
    voor de errors-topic.

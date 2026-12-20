@@ -1,7 +1,7 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
-    .WithPgAdmin();
+    .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.20.0"));
 var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
 var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
 var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
@@ -42,48 +42,46 @@ var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v24
     .WithArgs("-c", $"until rpk cluster info --brokers kafka:29092 >/dev/null 2>&1; do sleep 2; done; {createTopics}")
     .WaitFor(kafka);
 
-var hypotheek = builder.AddProject<Projects.AsyncHypotheek>("async-hypotheek")
+builder.AddDotnetProject("async-hypotheek", "../AsyncHypotheek/AsyncHypotheek.csproj")
     .WithReference(appDb)
     .WithReference(kafka)
     .WaitFor(appDb)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddProject<Projects.AsyncHypotheek_Acceptant>("acceptant")
+builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddProject<Projects.AsyncHypotheek_Adviseur>("adviseur")
+builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddProject<Projects.AsyncHypotheek_Klant>("klant")
+builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddProject<Projects.AsyncHypotheek_Security>("security")
+builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
     .WithReference(securityDb)
     .WithReference(kafka)
     .WaitFor(securityDb)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddProject<Projects.AsyncHypotheek_FinancielePositie>("financiele-positie")
+builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj")
     .WithReference(financielePositieDb)
     .WithReference(kafka)
-    .WithReference(hypotheek)
     .WaitFor(financielePositieDb)
     .WaitFor(kafka)
-    .WaitForCompletion(kafkaInit)
-    .WaitFor(hypotheek);
+    .WaitForCompletion(kafkaInit);
 
 await builder.Build().RunAsync();

@@ -26,9 +26,6 @@ public static class ServiceConfigs
                 config.WithJsonSerializer(configureSerializer: options => options.Converters.Add(new ValueObjectJsonConverter()));
                 config.WithClaimCheck();
             });
-            var financieringAddress = builder.Configuration["FinancieringService:BaseAddress"]
-                ?? throw new InvalidOperationException("FinancieringService:BaseAddress is not set in the configuration.");
-            builder.Services.AddHttpClient("financiering", client => client.BaseAddress = new Uri(financieringAddress));
 
             return builder;
         }

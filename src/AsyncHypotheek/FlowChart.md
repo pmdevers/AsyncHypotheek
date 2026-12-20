@@ -1,34 +1,13 @@
-# HTTP endpoints and Kafka consumers
+# AsyncHypotheek: HTTP endpoints and Kafka consumers
 
-The diagram shows feature routes and consumers registered by the application.
-Other HTTP routes are listed below. Kafka processing is asynchronous; an accepted
-HTTP request does not mean projection has completed.
+Routes, consumers and projectors registered by `Configuration/MiddlewareConfig.cs`
+and the feature `Feature.cs` files. Kafka processing is asynchronous; an accepted
+HTTP request does not mean projection has completed. Services communicate only
+through Kafka (ADR 0001); this service has no outgoing HTTP calls to other services.
 
 ```mermaid
 flowchart LR
     Client["HTTP client"]
-
-    subgraph Users["Users"]
-        UGet["GET /api/users/{userId} (Klant)"]
-        URealtime["GET /api/users/{userId}/realtime (Klant, SSE)"]
-        UEvents@{ shape: h-cyl, label: "user-events" }
-        UProjector["Security UserProjector (consumer)"]
-        UState@{ shape: h-cyl, label: "users" }
-        UErrors@{ shape: h-cyl, label: "user-errors" }
-        UConsumer["Klant users stream consumer"]
-        UChannelConsumer["Klant users channel consumer"]
-        UChannel["EventChannel&lt;User&gt;"]
-        UStore["Security user aggregate store"]
-        UCache["Klant Redis user repository"]
-
-        UEvents --> UProjector
-        UProjector -->|"state"| UState
-        UProjector -->|"error"| UErrors
-        UProjector <--> UStore
-        UState --> UConsumer --> UCache
-        UGet --> UCache
-        UState --> UChannelConsumer --> UChannel -->|"filter by userId"| URealtime
-    end
 
     subgraph Medewerkers["Medewerkers"]
         MCreate["POST /medewerkers/"]
@@ -96,31 +75,6 @@ flowchart LR
         FState --> FConsumer --> FChannel --> FRealtime
     end
 
-    subgraph Leningdelen["Leningdelen / FinancielePositie"]
-        LCreate["POST /api/leningdelen/"]
-        LGet["GET /api/leningdelen/{leningdeelId:guid}"]
-        LRealtime["GET /api/leningdelen/{leningdeelId:guid}/realtime (SSE)"]
-        LHttp["Financiering HTTP client"]
-        LEvents@{ shape: h-cyl, label: "leningdeel-events" }
-        LProjector["LeningdeelProjector (consumer)"]
-        LState@{ shape: h-cyl, label: "leningdelen" }
-        LErrors@{ shape: h-cyl, label: "leningdeel-errors" }
-        LConsumer["Leningdelen state consumer"]
-        LChannel["EventChannel&lt;Leningdeel&gt;"]
-        LStore["Leningdeel aggregate store"]
-        LRepo["Leningdeel repository lookup"]
-        LDb[("PostgreSQL / AsyncHypotheekFinancielePositie")]
-
-        LCreate --> LHttp -->|"existence check"| FGet
-        LCreate -->|"LeningdeelCreated after validation"| LEvents
-        LEvents --> LProjector
-        LProjector -->|"state"| LState
-        LProjector -->|"error"| LErrors
-        LProjector <--> LStore <--> LDb
-        LGet --> LRepo --> LDb
-        LState --> LConsumer --> LChannel -->|"filter by leningdeelId"| LRealtime
-    end
-
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
@@ -176,8 +130,6 @@ flowchart LR
     end
 
     DB[("PostgreSQL / AsyncHypotheek")]
-    SecurityDB[("PostgreSQL / AsyncHypotheekSecurity")]
-    UStore <--> SecurityDB
     MStore <--> DB
     MRepo --> DB
     HStore <--> DB
@@ -189,39 +141,24 @@ flowchart LR
     DocStore <--> DB
     DocRepo --> DB
 
-    Client --> UGet & URealtime
     Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DAddFin & DOffer & DGet & DRealtime
     Client --> FCreate & FGet & FRealtime
-    Client --> LCreate & LGet & LRealtime
     Client --> DocUpload & DocGet & DocRealtime
 ```
 
 - Other HTTP handling: `GET /antiforgery/token`, health checks at `/ready`,
-  `/startup`, and `/liveness` (any method), embedded static files (GET or HEAD),
-  and an index.html fallback for unmatched non-file routes. OpenAPI
-  (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are mapped only
-  in development or testing.
-- FinancielePositie maps `/ready`, `/startup`, `/liveness`, and `/health` (any
-  method); `/alive` is development-only. OpenAPI (`GET /openapi/{documentName}.json`)
-  and Scalar (`/openapi`) are available in development or testing. Leningdeel
-  creation checks the existing financiering over HTTP before producing an event;
-  acceptance does not guarantee projection has completed. Its separate database
-  is migrated at startup. No consumer is registered for `leningdeel-errors`.
-- Security consumes `user-events` and stores projected users in its own
-  `AsyncHypotheekSecurity` database. Klant consumes `users` into Redis and its
-  realtime channel. No user creation or rename HTTP routes are currently mapped.
-- No consumers are registered for `user-errors`, `medewerker-errors`,
-  `document-errors`, or `dossier-errors`.
+  `/startup`, and `/liveness` (any method), and the default endpoints from
+  `MapDefaultEndpoints()`. OpenAPI (`GET /openapi/{documentName}.json`) and
+  Scalar (`/openapi`) are mapped only in development or testing.
+- Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and
+  their registered consumers publish state updates to the corresponding realtime
+  SSE endpoints.
+- No consumers are registered for `medewerker-errors`, `document-errors`,
+  `dossier-errors`, or `aanvragen`.
 - Document upload antiforgery validation is disabled in development and testing.
-- Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and their
-  registered consumers publish state updates to their corresponding realtime SSE
-  endpoints.
-- The separate leningdelen feature does not update the existing Financiering
-  aggregate's `Leningdelen` collection. No consumer is registered for `aanvragen`.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
-  messages when full; SSE is not a durable history. Leningdeel projection storage
-  and state-topic publication are not proven atomic, so a realtime update may be
-  missed. Leningdeel routes currently follow the existing unauthenticated service
-  configuration and need access control.
+  messages when full; SSE is not a durable history.
+- Leningdelen are handled by the separate FinancielePositie service and do not
+  update the Financiering aggregate's `Leningdelen` collection.

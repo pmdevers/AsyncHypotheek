@@ -59,7 +59,7 @@ Kafka-aggregate store).
 	 en `builder.AddProject<Projects.AsyncHypotheek_<Naam>>("<kebab>")` met
 	 `.WithReference(db).WaitFor(db)`; voeg bij Kafka ook `kafka` en `kafkaInit` toe.
    - `tools\create-databases.sh`: databasenaam toevoegen aan `databases`.
-6. **Documentatie**: werk `docs\FlowChart.md` bij volgens `AGENTS.md` (routes,
+6. **Documentatie**: werk `FlowChart.md` in de projectroot van de service bij volgens `AGENTS.md` (routes,
    consumers, databases; wat nog niet geregistreerd is in de notities).
 
 ## Verifiëren

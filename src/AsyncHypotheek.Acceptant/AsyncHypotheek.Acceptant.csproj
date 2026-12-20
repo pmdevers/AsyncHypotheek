@@ -6,11 +6,19 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <EnableSdkContainerDebugging>True</EnableSdkContainerDebugging>
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
+
+  <ItemGroup Label="UI">
+    <Content Remove="Features\UI\**\*" />
+    <None Remove="Features\UI\**\*" />
+    <EmbeddedResource Remove="Features\UI\**\*" />
+  </ItemGroup>
 
   <ItemGroup Label="Other">
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" />
     <PackageReference Include="Microsoft.OpenApi" />
     <PackageReference Include="MinimalKafka" />
     <PackageReference Include="MinimalKafka.Dashboard" />
@@ -22,7 +30,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\AsyncHypotheek.Generators\AsyncHypotheek.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\AsyncHypotheek.Shared\AsyncHypotheek.Shared.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.ServiceDefaults\AsyncHypotheek.ServiceDefaults.csproj" />
   </ItemGroup>
+
+  <Import Project="..\Frontend.targets" />
 
 </Project>

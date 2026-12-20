@@ -28,5 +28,5 @@ public partial class AppDbContext : IRepository<Leningdeel, Guid>
     public void Add(Leningdeel entity) => Leningdelen.Add(entity);
     public void Delete(Leningdeel entity) => Leningdelen.Remove(entity);
     public Task<Leningdeel?> TryFindAsync(Guid id, CancellationToken cancellationToken = default)
-        => Leningdelen.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+        => Leningdelen.FirstOrDefaultAsync(x => x.Id == LeningdeelId.From(id), cancellationToken);
 }

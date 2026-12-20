@@ -20,9 +20,8 @@ back-up en bepaal een herstelplan.
 `POST /api/leningdelen/` accepteert `financieringId`, `startdatum`,
 `looptijdMaanden` en `rentevasteperiodeMaanden`. Beide perioden moeten positief
 zijn en de rentevasteperiode mag niet langer zijn dan de looptijd. De service
-controleert de financiering via `FinancieringService:BaseAddress` (standaard de
-Aspire-servicenaam `http://async-hypotheek`; stel buiten Aspire een bereikbaar
-adres in). Een nog niet geprojecteerde financiering kan tijdelijk 404 opleveren.
+roept geen andere service aan (zie ADR 0001); het bestaan van de financiering
+wordt niet gecontroleerd.
 
 Na validatie wordt een event naar Kafka verstuurd en volgt HTTP 202; ophalen via
 `GET /api/leningdelen/{id}` kan tijdelijk 404 geven totdat projectie klaar is.

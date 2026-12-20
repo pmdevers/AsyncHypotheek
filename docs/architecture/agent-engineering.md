@@ -79,4 +79,4 @@ A skill that no longer matches the source must be corrected or marked stale.
 - Aggregate state is persisted through EF Core stores; Klant also has a Redis-backed repository/read model.
 - SSE is delivered through shared event channels and `Results.ServerSentEvents`.
 - TUnit is a selected future convention, not a configured test runner at the inspected baseline.
-- Keep `docs/FlowChart.md` synchronized under the existing root instruction.
+- Keep the affected service's `FlowChart.md` synchronized under the existing root instruction.
