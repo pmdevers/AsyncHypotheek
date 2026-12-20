@@ -1,0 +1,27 @@
+name: Build and test (reusable)
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+
+      # Required by src/Frontend.targets (ADR 0008)
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Build
+        run: dotnet build AsyncHypotheek.slnx -c Release
+
+      - name: Test
+        run: dotnet test --solution AsyncHypotheek.slnx -c Release --no-build

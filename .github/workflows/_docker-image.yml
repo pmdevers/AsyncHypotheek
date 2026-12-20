@@ -1,0 +1,78 @@
+name: Docker image (reusable)
+
+# Builds the image of one service and optionally pushes it to GHCR with semver tags.
+
+on:
+  workflow_call:
+    inputs:
+      project:
+        description: Project folder name under src/ (also contains the Dockerfile)
+        type: string
+        required: true
+      image-name:
+        description: Image name below ghcr.io/<owner>/
+        type: string
+        required: true
+      version:
+        type: string
+        required: true
+      major-minor:
+        type: string
+        default: ""
+      major:
+        type: string
+        default: ""
+      is-stable:
+        type: string
+        default: "false"
+      push:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        if: inputs.push
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ inputs.image-name }}
+          tags: |
+            type=raw,value=${{ inputs.version }}
+            type=raw,value=${{ inputs.major-minor }},enable=${{ inputs.is-stable == 'true' }}
+            type=raw,value=${{ inputs.major }},enable=${{ inputs.is-stable == 'true' }}
+            type=raw,value=latest,enable=${{ inputs.is-stable == 'true' }}
+            type=sha,format=short,prefix=sha-
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/${{ inputs.project }}/Dockerfile
+          push: ${{ inputs.push }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ inputs.version }}
+            REVISION=${{ github.sha }}
+            SOURCE=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=${{ inputs.image-name }}
+          cache-to: type=gha,scope=${{ inputs.image-name }},mode=max
