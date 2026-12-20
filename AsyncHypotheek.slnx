@@ -33,6 +33,7 @@
     <Project Path="test/AsyncHypotheek.Acceptant.Tests/AsyncHypotheek.Acceptant.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Adviseur.Tests/AsyncHypotheek.Adviseur.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.FinancielePositie.Tests/AsyncHypotheek.FinancielePositie.Tests.csproj" />
+    <Project Path="test/AsyncHypotheek.FinancieringsOpzet.Tests/AsyncHypotheek.FinancieringsOpzet.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Klant.Tests/AsyncHypotheek.Klant.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Security.Tests/AsyncHypotheek.Security.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Shared.Tests/AsyncHypotheek.Shared.Tests.csproj" />
