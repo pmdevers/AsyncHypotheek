@@ -21,7 +21,7 @@ public readonly record struct NonEmptyString(string Value) : IValueObject<NonEmp
 
     public static bool TryParse([NotNullWhen(true)] string? s, IFormatProvider? formatProvider, [MaybeNullWhen(false)] out NonEmptyString result)
     {
-        if (string.IsNullOrEmpty(s))
+        if (string.IsNullOrWhiteSpace(s))
         {
             result = default;
             return false;
