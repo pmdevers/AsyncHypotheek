@@ -1,5 +1,5 @@
 using AsyncHypotheek.Adviseur.Domain;
-using AsyncHypotheek.Adviseur.Infrastructure.Channels;
+using AsyncHypotheek.Features.Channels;
 using MinimalKafka;
 
 namespace AsyncHypotheek.Adviseur.Features.Users;
@@ -14,10 +14,10 @@ public static class Feature
                 .WithTags("Users");
 
             app.MapTopic(StoreUsers.Topic, StoreUsers.HandleAsync);
-            app.MapEventChannelTopic<User>(StoreUsers.Topic);
+            app.MapChannelTopic<User>(StoreUsers.Topic);
 
-            group.MapEventChannelRoute<User>("/stream");
-            group.MapEventChannelRoute<User>("/stream/{userId}", (context, user) =>
+            group.MapChannelRoute<User>("/stream");
+            group.MapChannelRoute<User>("/stream/{userId}").WithFilter((context, user) =>
             {
                 var userId = context.Request.RouteValues["userId"]?.ToString();
                 return userId != null && user.UserId == userId;

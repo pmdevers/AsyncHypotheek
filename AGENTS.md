@@ -38,6 +38,7 @@ convention changes.
 - [0006](docs/architecture/decisions/0006-testing-conventions.md) Testing conventions
 - [0007](docs/architecture/decisions/0007-technology-stack-and-build-hygiene.md) Stack and build hygiene
 - [0008](docs/architecture/decisions/0008-frontend-technology-and-embedding.md) Frontends: Bun, Vite, Vitest, Tailwind, shadcn; embedded `dist`
+- [0009](docs/architecture/decisions/0009-redis-pubsub-for-sse-fanout.md) Redis pub/sub fan-out for `EventChannel<T>` SSE
 
 # Flowchart maintenance
 

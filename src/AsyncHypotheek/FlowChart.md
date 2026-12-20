@@ -159,6 +159,7 @@ flowchart LR
   `dossier-errors`, or `aanvragen`.
 - Document upload antiforgery validation is disabled in development and testing.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
+- `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history.
 - Leningdelen are handled by the separate FinancielePositie service and do not
   update the Financiering aggregate's `Leningdelen` collection.

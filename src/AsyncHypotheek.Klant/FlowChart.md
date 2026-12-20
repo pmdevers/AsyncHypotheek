@@ -27,4 +27,5 @@ flowchart LR
   files with an index.html fallback via `MapUI()`. OpenAPI and Scalar
   (`/openapi`) are mapped only in development or testing.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
+- `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history.

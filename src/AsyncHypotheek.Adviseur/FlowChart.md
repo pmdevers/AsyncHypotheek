@@ -42,4 +42,5 @@ flowchart LR
 - Registering a user hashes the password before the event is produced.
 - No consumer is registered for `user-errors`.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
+- `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history.

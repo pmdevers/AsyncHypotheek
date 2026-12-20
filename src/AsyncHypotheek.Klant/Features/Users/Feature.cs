@@ -30,7 +30,7 @@ public static class Feature
                 .Produces<User>(StatusCodes.Status200OK)
                 .Produces(StatusCodes.Status404NotFound);
 
-            group.MapChannelRoute<User>("/{userId}/realtime", (c, u) =>
+            group.MapChannelRoute<User>("/{userId}/realtime").WithFilter((c, u) =>
             {
                 var email = c.GetRouteValue("userId")?.ToString();
 

@@ -354,3 +354,5 @@ docs/api/
 .vscode/
 
 src/k8sFrontman/cli/
+
+src/AsyncHypotheek/Features/UI/Client/dist/

@@ -1,5 +1,5 @@
 using AsyncHypotheek.Adviseur.Domain.Abstractions;
-using AsyncHypotheek.Adviseur.Infrastructure.Channels;
+using AsyncHypotheek.Features.Channels;
 using FileShare;
 using MinimalKafka;
 using MinimalKafka.Dashboard;
@@ -27,7 +27,7 @@ public static class ServiceConfigs
 
             services.AddHealthChecks();
 
-            services.AddEventChannels();
+            services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
 
             services.AddMinimalKafkaDashboard();
             services.AddMinimalKafka(config =>

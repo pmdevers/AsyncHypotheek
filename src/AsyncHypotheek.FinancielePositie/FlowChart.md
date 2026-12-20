@@ -47,6 +47,7 @@ flowchart LR
 - The leningdelen feature does not update the Financiering aggregate's
   `Leningdelen` collection in the main service.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
+- `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history. Projection storage and
   state-topic publication are not proven atomic, so a realtime update may be
   missed.

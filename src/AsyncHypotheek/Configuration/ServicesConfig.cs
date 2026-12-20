@@ -27,7 +27,7 @@ public static class ServiceConfigs
 
             services.AddMinimalKafkaDashboard();
 
-            services.AddEventChannels();
+            services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
 
             services.AddMinimalKafka(config =>
             {

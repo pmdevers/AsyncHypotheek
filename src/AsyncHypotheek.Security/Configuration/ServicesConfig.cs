@@ -23,7 +23,7 @@ public static class ServiceConfigs
             });
             services.AddHealthChecks();
 
-            services.AddEventChannels();
+            services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
 
             services.AddMinimalKafkaDashboard();
             services.AddMinimalKafka(config =>

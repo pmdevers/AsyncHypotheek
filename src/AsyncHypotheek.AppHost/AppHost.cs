@@ -44,8 +44,10 @@ var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v24
 
 builder.AddDotnetProject("async-hypotheek", "../AsyncHypotheek/AsyncHypotheek.csproj")
     .WithReference(appDb)
+    .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(appDb)
+    .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
@@ -79,8 +81,10 @@ builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.
 
 builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj")
     .WithReference(financielePositieDb)
+    .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(financielePositieDb)
+    .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
