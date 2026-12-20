@@ -40,6 +40,7 @@ convention changes.
 - [0008](docs/architecture/decisions/0008-frontend-technology-and-embedding.md) Frontends: Bun, Vite, Vitest, Tailwind, shadcn; embedded `dist`
 - [0009](docs/architecture/decisions/0009-redis-pubsub-for-sse-fanout.md) Redis pub/sub fan-out for `EventChannel<T>` SSE
 - [0010](docs/architecture/decisions/0010-test-project-structure.md) Test project structure
+- [0011](docs/architecture/decisions/0011-docker-images-and-semver-pipeline.md) Docker images and semver pipeline
 
 # Flowchart maintenance
 
