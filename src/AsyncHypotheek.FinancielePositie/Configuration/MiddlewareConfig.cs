@@ -1,4 +1,3 @@
-using AsyncHypotheek.FinancielePositie.Features.Leningdelen;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.FinancielePositie.Configuration;
@@ -19,7 +18,6 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
-            app.MapLeningdelen();
             return app;
         }
     }

@@ -1,8 +1,3 @@
-using AsyncHypotheek.Domain.Abstractions;
-using AsyncHypotheek.Features.Channels;
-using MinimalKafka;
-using MinimalKafka.Serialization;
-
 namespace AsyncHypotheek.FinancielePositie.Configuration;
 
 public static class ServiceConfigs

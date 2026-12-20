@@ -1,14 +1,12 @@
 # AsyncHypotheek.FinancielePositie
 
-Basisskelet voor het domein inkomen en financiele verplichtingen, gebaseerd op
-AsyncHypotheek.Security. Het project kan zelfstandig of via Aspire worden gestart.
+Featureloos basisskelet voor toekomstige functionaliteit rond de financiele
+positie. Het project mapt uitsluitend de standaard health-endpoints en, in
+Development of Testing, OpenAPI en Scalar.
 
-FinancielePositie gebruikt een eigen PostgreSQL-database,
-`AsyncHypotheekFinancielePositie`. Aspire maakt deze database aan en configureert
-`ConnectionStrings:financielepositiedb`. Bij zelfstandig starten moet deze
-connectionstring zelf worden ingesteld, bijvoorbeeld via de omgevingsvariabele
-`ConnectionStrings__financielepositiedb`. De Docker Compose-initializer
-`tools\create-databases.sh` kan de database ook aanmaken voor lokale ontwikkeling.
+Het Leningdelen-domein, de bijbehorende HTTP-routes, Kafka-projector, persistente
+projectie en tests zijn verplaatst naar `AsyncHypotheek.FinancieringsOpzet`.
+FinancielePositie registreert geen eigen database of Kafka-verbinding meer.
 
 Bij het opstarten past de service EF Core-migraties toe; een fout stopt het
 opstarten. Voor terugdraaien van de eerste migratie wordt de tabel `Leningdelen`

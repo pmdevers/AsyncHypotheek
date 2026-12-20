@@ -4,7 +4,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.20.0"));
 var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
 var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
-var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
+var financieringsOpzetDb = postgres.AddDatabase("financieringsopzetdb", "AsyncHypotheekFinancieringsOpzet");
 
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();
