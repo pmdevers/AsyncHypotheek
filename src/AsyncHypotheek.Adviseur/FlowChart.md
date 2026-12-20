@@ -24,10 +24,9 @@ flowchart LR
 
         UCreate -->|"UserCreated"| UEvents
         UChange -->|"UserNameChanged"| UEvents
-        UState --> UStoreConsumer --> URedis
-        UState --> UChannelConsumer --> UChannel --> UStream
-        UChannel -->|"filter by userId"| UStreamId
-        UGet --> URedis
+        UGet --> URedis --> UStoreConsumer --> UState
+        UStream --> UChannel --> UChannelConsumer --> UState
+        UStreamId -->|"filter by userId"| UChannel
     end
 
     Client --> UCreate & UChange & UGet & UStream & UStreamId

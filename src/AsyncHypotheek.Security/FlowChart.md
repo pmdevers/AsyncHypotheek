@@ -12,7 +12,7 @@ flowchart LR
     UStore["User aggregate store"]
     SecurityDB[("PostgreSQL / AsyncHypotheekSecurity")]
 
-    UEvents --> UProjector
+    UProjector --> UEvents
     UProjector -->|"state"| UState
     UProjector -->|"error"| UErrors
     UProjector <--> UStore <--> SecurityDB

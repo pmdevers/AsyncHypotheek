@@ -23,12 +23,12 @@ flowchart LR
         MRepo["Medewerker repository lookup"]
 
         MCreate -->|"MedewerkerCreated"| MEvents
-        MEvents --> MProjector
+        MProjector --> MEvents
         MProjector -->|"state"| MState
         MProjector -->|"error"| MErrors
         MProjector <--> MStore
         MGet --> MRepo
-        MState --> MConsumer --> MChannel --> MRealtime
+        MRealtime --> MChannel --> MConsumer --> MState
     end
 
     subgraph Hypotheekgevers["Hypotheekgevers"]
@@ -45,12 +45,12 @@ flowchart LR
         HRepo["Hypotheekgever repository lookup"]
 
         HCreate -->|"HypotheekgeverCreated"| HEvents
-        HEvents --> HProjector
+        HProjector --> HEvents
         HProjector -->|"state"| HState
         HProjector -->|"error"| HErrors
         HProjector <--> HStore
         HGet --> HRepo
-        HState --> HConsumer --> HChannel --> HRealtime
+        HRealtime --> HChannel --> HConsumer --> HState
     end
 
     subgraph Financiering["Financiering"]
@@ -67,12 +67,12 @@ flowchart LR
         FRepo["Financiering repository lookup"]
 
         FCreate -->|"FinancieringCreated"| FEvents
-        FEvents --> FProjector
+        FProjector --> FEvents
         FProjector -->|"state"| FState
         FProjector -->|"error"| FErrors
         FProjector <--> FStore
         FGet --> FRepo
-        FState --> FConsumer --> FChannel --> FRealtime
+        FRealtime --> FChannel --> FConsumer --> FState
     end
 
     subgraph Dossiers["Dossiers"]
@@ -99,12 +99,12 @@ flowchart LR
         DOffer --> DRepo & MRepo & HRepo & FRepo
         DOffer -->|"OfferteAangevraagd"| DEvents
         DOffer -->|"Aanvraag"| Applications
-        DEvents --> DProjector
+        DProjector --> DEvents
         DProjector -->|"state"| DState
         DProjector -->|"error"| DErrors
         DProjector <--> DStore
         DGet --> DRepo
-        DState --> DConsumer --> DChannel -->|"filter by dossierId"| DRealtime
+        DRealtime -->|"filter by dossierId"| DChannel --> DConsumer --> DState
     end
 
     subgraph Documents["Documents"]
@@ -121,12 +121,12 @@ flowchart LR
         DocRepo["Document repository lookup"]
 
         DocUpload -->|"DocumentUploaded"| DocEvents
-        DocEvents --> DocProjector
+        DocProjector --> DocEvents
         DocProjector -->|"state"| DocState
         DocProjector -->|"error"| DocErrors
         DocProjector <--> DocStore
         DocGet --> DocRepo
-        DocState --> DocConsumer --> DocChannel --> DocRealtime
+        DocRealtime --> DocChannel --> DocConsumer --> DocState
     end
 
     DB[("PostgreSQL / AsyncHypotheek")]

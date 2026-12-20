@@ -24,12 +24,12 @@ flowchart LR
         LDb[("PostgreSQL / AsyncHypotheekFinancielePositie")]
 
         LCreate -->|"LeningdeelCreated after validation"| LEvents
-        LEvents --> LProjector
+        LProjector --> LEvents
         LProjector -->|"state"| LState
         LProjector -->|"error"| LErrors
         LProjector <--> LStore <--> LDb
         LGet --> LRepo --> LDb
-        LState --> LConsumer --> LChannel -->|"filter by leningdeelId"| LRealtime
+        LRealtime -->|"filter by leningdeelId"| LChannel --> LConsumer --> LState
     end
 
     Client --> LCreate & LGet & LRealtime

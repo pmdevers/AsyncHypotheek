@@ -15,10 +15,9 @@ flowchart LR
     UGet["GET /api/users/{userId}"]
     URealtime["GET /api/users/{userId}/realtime (SSE)"]
 
-    UState --> UConsumer --> UCache
-    UState --> UChannelConsumer --> UChannel -->|"filter by userId"| URealtime
-    UGet --> UCache
     Client --> UGet & URealtime
+    UGet --> UCache --> UConsumer --> UState
+    URealtime -->|"filter by userId"| UChannel --> UChannelConsumer --> UState
 ```
 
 - `users` is produced by the Security service's `UserProjector`.
