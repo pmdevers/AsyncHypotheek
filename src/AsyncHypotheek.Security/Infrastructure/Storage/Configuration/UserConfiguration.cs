@@ -1,4 +1,4 @@
-﻿using AsyncHypotheek.Security.Domain;
+using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,8 +11,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.HasKey(user => user.UserId);
         builder.Property(user => user.UserId)
-            .HasConversion(value => value.Value, value => Email.Create(value))
+            .HasConversion(value => value.ToString(), value => UserKey.Parse(value))
             .IsRequired();
+        builder.Property(user => user.SubjectId).IsRequired();
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
         builder.Property(user => user.Name)
             .HasConversion(value => value.Value, value => NonEmptyString.Create(value))

@@ -1,6 +1,10 @@
-﻿using AsyncHypotheek.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Features.Channels;
+using AsyncHypotheek.Security.Domain;
+using AsyncHypotheek.Security.Features.Auth;
+using AsyncHypotheek.Security.Infrastructure.Tokens;
 using AsyncHypotheek.Shared.Features.OpenApi;
+using Microsoft.AspNetCore.Identity;
 using MinimalKafka;
 using MinimalKafka.Dashboard;
 using MinimalKafka.Serialization;
@@ -15,7 +19,16 @@ public static class ServiceConfigs
         {
             var services = builder.Services;
 
-            services.AddAntiforgery();
+            var authSection = builder.Configuration.GetSection(AuthOptions.SectionName);
+            services.Configure<AuthOptions>(authSection);
+            var authOptions = authSection.Get<AuthOptions>() ?? new AuthOptions();
+            services.AddAntiforgery(x => x.HeaderName = authOptions.AntiforgeryHeaderName);
+            services.AddSingleton(TimeProvider.System);
+            services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
+            services.AddSingleton<LoginRateLimiter>();
+            services.AddScoped<SigningKeyRing>();
+            services.AddScoped<SessionService>();
+            services.AddTransient<RequireAntiforgery>();
             services.AddOptions();
             services.AddOpenApi(x =>
             {
