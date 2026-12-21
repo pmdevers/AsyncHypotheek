@@ -12,6 +12,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
     public DbSet<User> Users { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<PasswordToken> PasswordTokens { get; set; }
     public DbSet<SigningKey> SigningKeys { get; set; }
 
     public IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()

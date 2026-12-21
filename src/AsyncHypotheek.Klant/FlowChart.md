@@ -21,6 +21,11 @@ flowchart LR
 ```
 
 - `users` is produced by the Security service's `UserProjector`.
+- Known gap: `users` now holds Adviseur and Klant users under the key
+  `<domain>:<email>` with `SubjectId` and an optional `PasswordHash`. This consumer
+  still expects the old shape (key `Email`, required `PasswordHash`) and will fail
+  on those messages. Klant provisioning and removal of the app-local user are a
+  separate ticket.
 - Other HTTP handling: `/ready`, `/startup`, `/liveness` (any method),
   `antiforgery` token handling via `MapAntiForgery()`, and embedded UI static
   files with an index.html fallback via `MapUI()`. OpenAPI and Scalar

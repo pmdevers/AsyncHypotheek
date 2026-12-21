@@ -44,9 +44,10 @@ public static class Login
             return invalid;
 
         var user = await sessions.FindUserAsync(key, cancellationToken);
-        var hash = user?.PasswordHash.Value ?? DummyHash;
+        var hash = user?.PasswordHash ?? DummyHash;
         var verification = hasher.VerifyHashedPassword(user!, hash, request.Password);
-        if (user is null || verification == PasswordVerificationResult.Failed)
+        // A user without a password (still invited) can never log in.
+        if (user?.PasswordHash is null || verification == PasswordVerificationResult.Failed)
             return invalid;
 
         var session = await sessions.StartAsync(user, cancellationToken);

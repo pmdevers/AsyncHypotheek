@@ -11,6 +11,7 @@ public static class Feature
             group.MapGet(GetAntiforgeryToken.Route, GetAntiforgeryToken.Handle);
             group.MapGet(Me.Route, Me.HandleAsync);
             group.MapPost(Login.Route, Login.HandleAsync).AddEndpointFilter<RequireAntiforgery>();
+            group.MapPost(SetPassword.Route, SetPassword.HandleAsync).AddEndpointFilter<RequireAntiforgery>();
             group.MapPost(Logout.Route, Logout.HandleAsync).AddEndpointFilter<RequireAntiforgery>();
             group.MapPost(Refresh.Route, Refresh.HandleAsync).AddEndpointFilter<RequireAntiforgery>();
 
