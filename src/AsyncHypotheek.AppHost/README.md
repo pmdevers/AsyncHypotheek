@@ -29,6 +29,16 @@ together (a partial reset leaves the read model and the topics out of sync):
 4. Start the AppHost; the EF migration recreates the schema, including the
    `DossiernummerTellers` counter table.
 
+The Adviseur read model lives in its own Postgres database `adviseurdb`
+(`AsyncHypotheekAdviseur`, `WithReference`/`WaitFor` on the `adviseur` resource;
+the connection string is `ConnectionStrings:adviseurdb`). It is fully derived
+from the `dossiers`, `medewerkers` and `hypotheekgevers` state topics: to rebuild
+it, drop the `AsyncHypotheekAdviseur` database and reset the consumer group
+offsets of `adviseur` (or delete the group) so the topics are replayed from the
+start; the migration recreates the schema on startup. The `adviseur` consumers
+upsert idempotently, so replays are safe. Include it in "Reset dev data" above
+when resetting Postgres.
+
 ## Gateway (single origin)
 
 The `gateway` resource (`Aspire.Hosting.Yarp` `AddYarp`, runs as a container) is

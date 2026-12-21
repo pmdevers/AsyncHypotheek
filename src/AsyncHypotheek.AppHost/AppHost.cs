@@ -10,6 +10,7 @@ var postgres = builder.AddPostgres("postgres")
     .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.20.0"));
 var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
 var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
+var adviseurDb = postgres.AddDatabase("adviseurdb", "AsyncHypotheekAdviseur");
 var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
 
 var redis = builder.AddRedis("redis")
@@ -75,8 +76,10 @@ var security = builder.AddDotnetProject("security", "../AsyncHypotheek.Security/
 // address from this reference, solely to fetch the JWKS for local JWT validation.
 var adviseur = builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj")
     .WithReference(security)
+    .WithReference(adviseurDb)
     .WithReference(redis)
     .WithReference(kafka)
+    .WaitFor(adviseurDb)
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
