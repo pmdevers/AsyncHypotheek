@@ -50,5 +50,5 @@ tighten it to a path once one exists.
 
 YARP adds `X-Forwarded-For/Proto/Host/Prefix` by default. Services only see the
 real client IP once they enable forwarded-headers handling themselves (not done
-here). Adviseur does not yet `WithReference(security)`; the later JWKS ticket
-adds that single permitted exception.
+here). Adviseur has `WithReference(security)` as the single permitted exception
+(ADR 0001 amendment): it only supplies the base address for fetching the JWKS.

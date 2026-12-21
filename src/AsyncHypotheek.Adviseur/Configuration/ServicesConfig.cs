@@ -1,4 +1,5 @@
 using AsyncHypotheek.Adviseur.Domain.Abstractions;
+using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Features.Channels;
 using FileShare;
 using MinimalKafka;
@@ -15,6 +16,7 @@ public static class ServiceConfigs
         {
             var services = builder.Services;
 
+            services.AddAuthFeature(builder.Configuration);
             services.AddAntiforgery();
             services.AddOptions();
             services.AddOpenApi(x =>
