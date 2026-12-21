@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: UI (${{ matrix.portal }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        portal: [Adviseur, Klant, Acceptant]
+    defaults:
+      run:
+        working-directory: src/AsyncHypotheek.${{ matrix.portal }}/Features/UI
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run test
+      - run: bun run build
+
+  dotnet:
+    name: .NET build and test
+    needs: ui
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The .NET build runs the frontend build (src/Frontend.targets), which needs Bun.
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+          dotnet-version: 10.0.x
+      - run: dotnet build AsyncHypotheek.slnx --configuration Release
+      - name: Test
+        run: |
+          for project in test/*/; do
+            dotnet test --project "$project" --configuration Release --no-build
+          done
