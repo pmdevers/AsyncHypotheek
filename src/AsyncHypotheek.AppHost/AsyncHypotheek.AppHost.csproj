@@ -13,6 +13,7 @@
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.RedPanda" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />
     <PackageReference Include="Aspire.Hosting.Redis" />
+    <PackageReference Include="Aspire.Hosting.Yarp" />
   </ItemGroup>
 
 </Project>

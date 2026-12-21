@@ -11,6 +11,7 @@
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.RedPanda" Version="17.0.0" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.2" />
+    <PackageVersion Include="Aspire.Hosting.Yarp" Version="17.0.2" />
     <PackageVersion Include="coverlet.collector" Version="10.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
