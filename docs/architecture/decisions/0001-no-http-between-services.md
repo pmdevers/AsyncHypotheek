@@ -1,6 +1,6 @@
 # ADR 0001: No HTTP communication between services
 
-- Status: Accepted
+- Status: Accepted (amended 2026-12-21: JWKS key-discovery exception)
 - Date: 2026-12-20
 
 ## Context
@@ -26,6 +26,25 @@ No service calls another service over HTTP.
   SSE endpoints. This decision covers service-to-service traffic only.
 - Infrastructure access (database, Redis, Kafka) and the Aspire dashboard and
   telemetry exports are not service-to-service calls.
+
+## Amendment 2026-12-21: JWKS key-discovery exception
+
+Adviseur validates the access JWT locally with the keys Security publishes at
+`GET /.well-known/jwks.json`. This is the only permitted service-to-service
+HTTP call; it is limited to key discovery and no other HTTP between services
+is allowed.
+
+- Adviseur caches the keys, refetches on an unknown `kid` (rate-limited) and on
+  a timer, and keeps validating from cache when Security is down.
+- Rotation: publish the new key, sign with it after one token lifetime plus a
+  margin, then retire the old key.
+- The Security base address comes from configuration through
+  `WithReference(security)` on Adviseur in the AppHost. This is the one
+  documented exception to "no `WithReference` between services"; it is not
+  hard-coded.
+- Browser traffic goes through a YARP gateway in the AppHost (`/auth/*` to
+  Security, everything else to Adviseur); the gateway proxies browser traffic
+  only and is not service-to-service traffic.
 
 ## Consequences
 
