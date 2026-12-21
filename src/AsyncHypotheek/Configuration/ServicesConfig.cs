@@ -27,6 +27,9 @@ public static class ServiceConfigs
             services.AddHealthChecks();
 
             services.AddMinimalKafkaDashboard();
+            services.AddScoped(
+                typeof(MinimalKafka.Stream.Aggregate.IAggregateStore<,>),
+                typeof(AsyncHypotheek.Infrastructure.Kafka.AggregateStore<,>));
 
             services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
 
