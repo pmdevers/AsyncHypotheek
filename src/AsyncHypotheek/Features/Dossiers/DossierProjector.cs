@@ -19,6 +19,8 @@ public partial class DossierProjector
         var newDossier = new Dossier
         {
             Id = dossierId,
+            Dossiernummer = @event.Dossiernummer,
+            AangemaaktOp = @event.AangemaaktOp,
             RegiseurId = @event.MedewerkerId,
             Financieringen = []
         };
@@ -57,7 +59,7 @@ public partial class DossierProjector
     }
 }
 
-public record DossierCreated(MedewerkerId MedewerkerId);
+public record DossierCreated(MedewerkerId MedewerkerId, string Dossiernummer, DateTimeOffset AangemaaktOp);
 public record WijzigRegiseur(MedewerkerId MedewerkerId);
 public record OfferteAangevraagd(MedewerkerId MedewerkerId);
 public record FinancieringToegevoegd(FinancieringId FinancieringId);

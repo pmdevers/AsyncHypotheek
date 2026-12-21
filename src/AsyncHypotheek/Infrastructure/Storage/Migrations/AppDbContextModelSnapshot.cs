@@ -51,6 +51,13 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTimeOffset>("AangemaaktOp")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Dossiernummer")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Financieringen")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -69,6 +76,9 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Dossiernummer")
+                        .IsUnique();
 
                     b.ToTable("Dossiers");
                 });
@@ -129,6 +139,19 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Medewerkers");
+                });
+
+            modelBuilder.Entity("AsyncHypotheek.Infrastructure.Storage.DossiernummerTeller", b =>
+                {
+                    b.Property<int>("Jaar")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("LaatsteVolgnummer")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Jaar");
+
+                    b.ToTable("DossiernummerTellers", (string)null);
                 });
 #pragma warning restore 612, 618
         }

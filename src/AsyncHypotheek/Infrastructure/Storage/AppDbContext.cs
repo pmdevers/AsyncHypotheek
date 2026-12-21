@@ -12,6 +12,7 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public const string KafkaOffsetProperty = "KafkaOffset";
 
     public DbSet<Dossier> Dossiers { get; set; }
+    public DbSet<DossiernummerTeller> DossiernummerTellers { get; set; }
     public DbSet<Document> Documents { get; set; }
     public DbSet<Medewerker> Medewerkers { get; set; }
     public DbSet<Financiering> Financieringen { get; set; }
