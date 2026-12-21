@@ -19,6 +19,7 @@ public static class ServiceConfigs
 
             services.AddAntiforgery();
             services.AddOptions();
+            services.AddSingleton(TimeProvider.System);
             services.AddOpenApi(x =>
             {
                 x.WithValueObjects();

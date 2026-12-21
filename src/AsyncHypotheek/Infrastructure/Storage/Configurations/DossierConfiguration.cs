@@ -18,6 +18,12 @@ public sealed class DossierConfiguration : IEntityTypeConfiguration<Dossier>
             .IsRequired();
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
 
+        builder.Property(dossier => dossier.Dossiernummer).IsRequired();
+        builder.HasIndex(dossier => dossier.Dossiernummer).IsUnique();
+        builder.Property(dossier => dossier.AangemaaktOp)
+            .HasConversion(value => value.ToUniversalTime(), value => value)
+            .IsRequired();
+
         builder.Property(dossier => dossier.RegiseurId)
             .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
             .IsRequired();

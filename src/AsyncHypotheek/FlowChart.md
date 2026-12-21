@@ -77,6 +77,7 @@ flowchart LR
 
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
+        DNummer["IDossiernummerTeller<br/>(Postgres DossiernummerTellers, per jaar)"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
         DAddFin["POST /api/dossiers/{dossierId}/financieringen"]
         DOffer["POST /api/dossiers/{dossierId}/offerte-aanvragen"]
@@ -92,7 +93,8 @@ flowchart LR
         DStore["Dossier aggregate store"]
         DRepo["Dossier repository lookup"]
 
-        DCreate -->|"DossierCreated"| DEvents
+        DCreate --> DNummer
+        DCreate -->|"DossierCreated (Dossiernummer, AangemaaktOp)"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
         DAddFin --> FRepo
         DAddFin -->|"FinancieringToegevoegd"| DEvents
@@ -155,6 +157,7 @@ flowchart LR
 - Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and
   their registered consumers publish state updates to the corresponding realtime
   SSE endpoints.
+- `CreateDossier` draws the Dossiernummer (`{jaar}-{volgnummer:D6}`, Europe/Amsterdam year via `TimeProvider`) from an atomic per-year counter and sets `AangemaaktOp`; `DossierProjector` only copies both. Counter gaps are possible.
 - No consumers are registered for `medewerker-errors`, `document-errors`,
   `dossier-errors`, or `aanvragen`.
 - Document upload antiforgery validation is disabled in development and testing.
