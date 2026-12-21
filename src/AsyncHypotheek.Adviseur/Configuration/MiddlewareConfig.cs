@@ -1,4 +1,5 @@
 using AsyncHypotheek.Adviseur.Features.AntiForgery;
+using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Version;
 using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
@@ -21,7 +22,11 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
+            app.UseAuthentication();
+            app.UseAuthorization();
+
             app.MapAntiForgery();
+            app.MapApi();
             app.MapVersion();
             app.MapUI();
 

@@ -64,7 +64,17 @@ builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Acceptant/AsyncHypothee
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
+var security = builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
+    .WithReference(securityDb)
+    .WithReference(kafka)
+    .WaitFor(securityDb)
+    .WaitFor(kafka)
+    .WaitForCompletion(kafkaInit);
+
+// Documented exception to ADR 0001 (amendment 2026-12-21): Adviseur reads Security's base
+// address from this reference, solely to fetch the JWKS for local JWT validation.
 var adviseur = builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj")
+    .WithReference(security)
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
@@ -75,13 +85,6 @@ builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypotheek.Klant.
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
-    .WaitFor(kafka)
-    .WaitForCompletion(kafkaInit);
-
-var security = builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
-    .WithReference(securityDb)
-    .WithReference(kafka)
-    .WaitFor(securityDb)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
