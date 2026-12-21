@@ -18,8 +18,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(user => user.Name)
             .HasConversion(value => value.Value, value => NonEmptyString.Create(value))
             .IsRequired();
-        builder.Property(user => user.PasswordHash)
-            .HasConversion(value => value.Value, value => NonEmptyString.Create(value))
-            .IsRequired();
+        builder.Property(user => user.PasswordHash);
     }
 }

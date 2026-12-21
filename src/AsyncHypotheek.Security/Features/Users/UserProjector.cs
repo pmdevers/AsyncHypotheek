@@ -29,6 +29,17 @@ public partial class UserProjector
         }
     }
 
+    public static ApplyResults<User> Apply(User? current, UserInvited @event)
+    {
+        // The invite token itself is kept hashed in PasswordTokens; the user state does not change.
+        if (current is null)
+        {
+            return ApplyResults<User>.Fail("User does not exist.");
+        }
+
+        return current;
+    }
+
     public static ApplyResults<User> Apply(User? current, UserNameChanged @event)
     {
         if (current is null)
@@ -56,6 +67,9 @@ public partial class UserProjector
     }
 }
 
-public sealed record UserCreated(Guid SubjectId, string Name, string PasswordHash);
+public sealed record UserCreated(Guid SubjectId, string Name, string? PasswordHash);
+
+/// <summary>Single-use token to set the first password (or later reset it); valid until <paramref name="ExpiresAt"/>.</summary>
+public sealed record UserInvited(string Token, DateTimeOffset ExpiresAt);
 public sealed record UserNameChanged(string Name);
 public sealed record UserPasswordChanged(string PasswordHash);

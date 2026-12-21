@@ -20,6 +20,11 @@ public class AuthOptions
     /// <summary>Extra time added to one token lifetime before a key starts signing / is retired.</summary>
     public TimeSpan KeyOverlapMargin { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>How long a set-password (invite) token is valid.</summary>
+    public TimeSpan InviteLifetime { get; set; } = TimeSpan.FromHours(48);
+
+    public int MinimumPasswordLength { get; set; } = 12;
+
     public int LoginAttemptsPerWindow { get; set; } = 5;
     public TimeSpan LoginWindow { get; set; } = TimeSpan.FromMinutes(1);
 

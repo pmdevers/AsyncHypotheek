@@ -2,6 +2,7 @@ using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Features.Channels;
 using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Security.Features.Auth;
+using AsyncHypotheek.Security.Features.Users;
 using AsyncHypotheek.Security.Infrastructure.Tokens;
 using AsyncHypotheek.Shared.Features.OpenApi;
 using Microsoft.AspNetCore.Identity;
@@ -28,6 +29,7 @@ public static class ServiceConfigs
             services.AddSingleton<LoginRateLimiter>();
             services.AddScoped<SigningKeyRing>();
             services.AddScoped<SessionService>();
+            services.AddScoped<PasswordTokenService>();
             services.AddTransient<RequireAntiforgery>();
             services.AddOptions();
             services.AddOpenApi(x =>

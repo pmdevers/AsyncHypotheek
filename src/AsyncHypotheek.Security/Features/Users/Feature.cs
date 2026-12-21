@@ -1,3 +1,4 @@
+using MinimalKafka;
 using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Security.Features.Users;
@@ -8,6 +9,7 @@ public static class Feature
     {
         public WebApplication MapUsers()
         {
+            app.MapTopic(ProvisionAdviseur.Topic, ProvisionAdviseur.HandleAsync);
             app.MapProjector<UserProjector>(x =>
             {
                 x.ErrorTopic = "user-errors";

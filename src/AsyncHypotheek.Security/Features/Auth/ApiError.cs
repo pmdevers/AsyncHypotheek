@@ -12,6 +12,8 @@ public static class ErrorCodes
     public const string TokenOngeldig = "token_ongeldig";
     public const string SessieOngeldig = "sessie_ongeldig";
     public const string SessieVerlopen = "sessie_verlopen";
+    public const string UitnodigingOngeldig = "uitnodiging_ongeldig";
+    public const string WachtwoordOngeldig = "wachtwoord_ongeldig";
     public const string AntiforgeryOngeldig = "antiforgery_ongeldig";
 }
 

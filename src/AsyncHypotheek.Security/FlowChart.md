@@ -17,6 +17,7 @@ flowchart LR
         ALogin["POST /auth/login (rate limit 5/min per IP and email)"]
         ARefresh["POST /auth/refresh"]
         ALogout["POST /auth/logout"]
+        APassword["POST /auth/password (invite token + new password)"]
         AMe["GET /auth/me"]
         AJwks["GET /.well-known/jwks.json"]
         ASessions["SessionService + SigningKeyRing"]
@@ -25,6 +26,9 @@ flowchart LR
     subgraph Users["Users (per domain Adviseur / Klant)"]
         UEvents@{ shape: h-cyl, label: "user-events" }
         UProjector["UserProjector (consumer)"]
+        MState@{ shape: h-cyl, label: "medewerkers (Dossier service)" }
+        UProvision["ProvisionAdviseur (consumer)"]
+        UTokens[("PasswordTokens (hashed)")]
         UState@{ shape: h-cyl, label: "users" }
         UErrors@{ shape: h-cyl, label: "user-errors" }
         UStore["User aggregate store"]
@@ -36,6 +40,11 @@ flowchart LR
     Browser --> ALogin --> ASessions
     Browser --> ARefresh --> ASessions
     Browser --> ALogout --> ASessions
+    Browser --> APassword -->|"UserPasswordChanged"| UEvents
+    APassword <--> UTokens
+    MState --> UProvision
+    UProvision -->|"UserCreated, UserInvited"| UEvents
+    UProvision <--> UTokens
     Browser --> AMe --> ASessions
     Verifier --> AJwks --> ASessions
     ASessions <--> SecurityDB
@@ -44,7 +53,34 @@ flowchart LR
     UProjector -->|"state"| UState
     UProjector -->|"error"| UErrors
     UProjector <--> UStore <--> SecurityDB
+    UTokens <--> SecurityDB
 ```
+
+## Provisioning Adviseur users
+
+- Security consumes the `medewerkers` state topic (key `MedewerkerId`; only `Id`,
+  `Voornaam`, `Achternaam`, `Email` are read). For each Medewerker without a user it
+  produces `UserCreated(SubjectId = MedewerkerId, Name, PasswordHash = null)` and
+  `UserInvited(Token, ExpiresAt)` on `user-events` (key `adviseur:<email>`, so both
+  keep their order). The projector remains the only writer of `users`; a user
+  without password has status `Uitgenodigd` and cannot log in.
+- The invite token (32 random bytes, base64url) is valid 48 h and single use. Only
+  its SHA-256 hash is stored in `PasswordTokens`. The token itself travels in the
+  `UserInvited` event; in Development it is also logged (never in other
+  environments). Sending the invite by email is not built.
+- `POST /auth/password` (`{ token, password }`, antiforgery required) checks the
+  token, requires at least 12 characters, produces `UserPasswordChanged` and
+  consumes the token; it answers 202. Errors (400): `uitnodiging_ongeldig`,
+  `wachtwoord_ongeldig`. The user becomes `Actief` once the projector applies the
+  event.
+- Duplicates and replays are harmless: a Medewerker whose user exists, or who has
+  an unexpired unused token, is skipped; a duplicate `UserCreated` is rejected by
+  the projector. Medewerkers without a valid email are skipped with a warning.
+- Development seed: the Dossier service (`src/AsyncHypotheek`, Development only,
+  `Seed:Medewerker` in `appsettings.Development.json`) produces `MedewerkerCreated`
+  with a fixed id for the first Medewerker.
+- Gaps: an expired, unused invite is not re-issued (needs the password-reset
+  flow); Klant provisioning (`hypotheekgevers`, domain `Klant`) is not built.
 
 ## Session model
 
@@ -68,12 +104,10 @@ flowchart LR
 
 ## Notes
 
-- `user-events` has to be produced by the Dossier service when a Medewerker is
-  created (`UserCreated(SubjectId, Name, PasswordHash)`, key `adviseur:<email>`).
-  That producer and the Klant-side one are separate tickets and do not exist yet;
-  the existing Adviseur `/api/users` producer still emits the old event shape and
-  key. `users` is consumed by the Adviseur and Klant services (see their
-  `FlowChart.md`), which still expect the old key.
+- `user-events` is produced by Security itself (`ProvisionAdviseur`, `POST /auth/password`);
+  the old Adviseur `/api/users` producer is removed. The Klant-side producer does not
+  exist yet. `users` is still consumed by the Klant service (see its `FlowChart.md`),
+  which expects the old key and shape.
 - Other HTTP handling: `/ready`, `/startup`, `/liveness` (any method) and the
   antiforgery middleware. OpenAPI and Scalar (`/openapi`) are mapped only in
   development or testing.
