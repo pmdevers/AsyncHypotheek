@@ -1,23 +1,24 @@
-﻿using AsyncHypotheek.Security.Domain;
+using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Shared.Domain.ValueObjects;
 using MinimalKafka.Stream.Aggregate;
 
 namespace AsyncHypotheek.Security.Features.Users;
 
-[AggregateProjector<Email, User>]
+[AggregateProjector<UserKey, User>]
 public partial class UserProjector
 {
     public const string EventsTopic = "user-events";
     public const string StateTopic = "users";
     public const string ErrorTopic = "user-errors";
 
-    public static ApplyResults<User> Apply(Email key, User? current, UserCreated @event)
+    public static ApplyResults<User> Apply(UserKey key, User? current, UserCreated @event)
     {
         if (current is null)
         {
             return new User()
             {
                 UserId = key,
+                SubjectId = @event.SubjectId,
                 Name = @event.Name,
                 PasswordHash = @event.PasswordHash
             };
@@ -55,6 +56,6 @@ public partial class UserProjector
     }
 }
 
-public sealed record UserCreated(string Name, string PasswordHash);
+public sealed record UserCreated(Guid SubjectId, string Name, string PasswordHash);
 public sealed record UserNameChanged(string Name);
 public sealed record UserPasswordChanged(string PasswordHash);

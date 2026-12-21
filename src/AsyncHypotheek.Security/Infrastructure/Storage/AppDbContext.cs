@@ -1,6 +1,5 @@
-﻿using AsyncHypotheek.Domain.Abstractions;
+using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Security.Domain;
-using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using System.Reflection;
 
@@ -12,6 +11,8 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     public const string KafkaOffsetProperty = "KafkaOffset";
 
     public DbSet<User> Users { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
+    public DbSet<SigningKey> SigningKeys { get; set; }
 
     public IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()
         where TAggregate : notnull
@@ -25,12 +26,12 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
     }
 }
 
-public partial class AppDbContext : IRepository<User, Email>
+public partial class AppDbContext : IRepository<User, UserKey>
 {
     public void Add(User entity)
         => Users.Add(entity);
     public void Delete(User entity)
         => Users.Remove(entity);
-    public Task<User?> TryFindAsync(Email id, CancellationToken cancellationToken = default)
+    public Task<User?> TryFindAsync(UserKey id, CancellationToken cancellationToken = default)
         => Users.FirstOrDefaultAsync(x => x.UserId == id, cancellationToken);
 }
