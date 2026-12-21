@@ -1,0 +1,55 @@
+using AsyncHypotheek.Adviseur.Features.Auth;
+using AsyncHypotheek.Adviseur.Infrastructure.Storage;
+using Microsoft.EntityFrameworkCore;
+
+namespace AsyncHypotheek.Adviseur.Features.Dossiers;
+
+public enum DossierSortering
+{
+    Achternaam = 0,
+    Aangemaakt = 1,
+}
+
+public sealed record DossierPagina(IReadOnlyList<DossierOverzicht> Items, int Pagina, int Grootte, int Totaal);
+
+/// <summary>
+/// Read side of the Dossier read model. Every query is scoped to the current Regiseur
+/// (<see cref="IRegiseurContext"/>, i.e. the JWT <c>sub</c>); the scope is not a parameter and
+/// cannot be bypassed through this type. A Dossier of another Regiseur is indistinguishable from an unknown one.
+/// </summary>
+public sealed class DossierQueries(AdviseurDbContext db, IRegiseurContext regiseur)
+{
+    public const int StandaardGrootte = 25;
+    public const int MaxGrootte = 100;
+
+    private IQueryable<DossierOverzicht> Scoped => db.Dossiers.AsNoTracking().Where(x => x.RegiseurId == regiseur.MedewerkerId);
+
+    public Task<DossierOverzicht?> FindAsync(Guid id, CancellationToken cancellationToken)
+        => Scoped.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<DossierPagina> ListAsync(
+        string? zoek, DossierSortering sortering, DossierStatus? status, int pagina, int grootte,
+        CancellationToken cancellationToken)
+    {
+        var query = Scoped;
+
+        if (!string.IsNullOrWhiteSpace(zoek))
+        {
+            var term = zoek.Trim().ToLower();
+            query = query.Where(x => x.HypotheekgeverNaam.ToLower().Contains(term) || x.Dossiernummer.ToLower().Contains(term));
+        }
+
+        if (status is { } s)
+            query = query.Where(x => x.Status == s);
+
+        var totaal = await query.CountAsync(cancellationToken);
+
+        // Dossiernummer is unique, so it is a total tiebreak and offset paging never skips or repeats rows.
+        var ordered = sortering == DossierSortering.Aangemaakt
+            ? query.OrderByDescending(x => x.AangemaaktOp).ThenBy(x => x.Dossiernummer)
+            : query.OrderBy(x => x.HypotheekgeverAchternaam.ToLower()).ThenBy(x => x.Dossiernummer);
+
+        var items = await ordered.Skip((pagina - 1) * grootte).Take(grootte).ToListAsync(cancellationToken);
+        return new DossierPagina(items, pagina, grootte, totaal);
+    }
+}

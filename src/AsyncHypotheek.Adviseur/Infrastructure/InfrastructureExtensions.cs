@@ -16,6 +16,14 @@ public static class InfastructureExtensions
                 throw new InvalidOperationException("Connection string 'Redis' must be configured.");
             }
 
+            var adviseurDb = builder.Configuration.GetConnectionString(AdviseurDbContextExtensions.ConnectionName);
+            if (string.IsNullOrWhiteSpace(adviseurDb))
+            {
+                throw new InvalidOperationException("Connection string 'adviseurdb' must be configured.");
+            }
+
+            builder.Services.AddAdviseurDbContext(adviseurDb);
+
             builder.Services.AddStackExchangeRedisCache(options =>
             {
                 options.Configuration = redisConnectionString;
