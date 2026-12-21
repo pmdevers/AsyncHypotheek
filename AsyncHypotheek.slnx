@@ -25,6 +25,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj" />
+    <Project Path="src/AsyncHypotheek.FinancieringsOpzet/AsyncHypotheek.FinancieringsOpzet.csproj" />
     <Project Path="src/AsyncHypotheek.Security/AsyncHypotheek.Security.csproj" />
     <Project Path="src/AsyncHypotheek/AsyncHypotheek.csproj" Id="f775e9b3-cb1c-4c91-9796-97a01425a73a" />
   </Folder>
@@ -32,6 +33,7 @@
     <Project Path="test/AsyncHypotheek.Acceptant.Tests/AsyncHypotheek.Acceptant.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Adviseur.Tests/AsyncHypotheek.Adviseur.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.FinancielePositie.Tests/AsyncHypotheek.FinancielePositie.Tests.csproj" />
+    <Project Path="test/AsyncHypotheek.FinancieringsOpzet.Tests/AsyncHypotheek.FinancieringsOpzet.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Klant.Tests/AsyncHypotheek.Klant.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Security.Tests/AsyncHypotheek.Security.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Shared.Tests/AsyncHypotheek.Shared.Tests.csproj" />

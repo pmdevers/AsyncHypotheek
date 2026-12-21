@@ -1,0 +1,83 @@
+name: Version (reusable)
+
+# Calculates the semver version for the current ref.
+#  - tag vX.Y.Z[-pre]  -> X.Y.Z[-pre]
+#  - any other ref     -> (latest tag with patch + 1)-<branch>.<run number>
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: Full semver version, without leading v
+        value: ${{ jobs.version.outputs.version }}
+      major-minor:
+        description: MAJOR.MINOR, only for stable releases
+        value: ${{ jobs.version.outputs.major-minor }}
+      major:
+        description: MAJOR, only for stable releases
+        value: ${{ jobs.version.outputs.major }}
+      is-release:
+        description: "true when built from a vX.Y.Z tag"
+        value: ${{ jobs.version.outputs.is-release }}
+      is-stable:
+        description: "true when a release without pre-release suffix"
+        value: ${{ jobs.version.outputs.is-stable }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.calc.outputs.version }}
+      major-minor: ${{ steps.calc.outputs.major-minor }}
+      major: ${{ steps.calc.outputs.major }}
+      is-release: ${{ steps.calc.outputs.is-release }}
+      is-stable: ${{ steps.calc.outputs.is-stable }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: calc
+        shell: bash
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          semver='^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$'
+          is_release=false
+          is_stable=false
+
+          if [[ "$REF_TYPE" == "tag" && "$REF_NAME" == v* ]]; then
+            version="${REF_NAME#v}"
+            if [[ ! "$version" =~ $semver ]]; then
+              echo "Tag '$REF_NAME' is not a valid semver version (vX.Y.Z[-prerelease])" >&2
+              exit 1
+            fi
+            is_release=true
+            [[ -z "${BASH_REMATCH[4]}" ]] && is_stable=true
+          else
+            latest=$(git tag --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n1 || true)
+            latest="${latest#v}"
+            latest="${latest:-0.0.0}"
+            [[ "$latest" =~ $semver ]]
+            branch="${HEAD_REF:-$REF_NAME}"
+            branch=$(echo "$branch" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g' | cut -c1-30)
+            version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((BASH_REMATCH[3] + 1))-${branch:-build}.${RUN_NUMBER}"
+          fi
+
+          [[ "$version" =~ $semver ]]
+          {
+            echo "version=$version"
+            echo "is-release=$is_release"
+            echo "is-stable=$is_stable"
+            if [[ "$is_stable" == true ]]; then
+              echo "major=${BASH_REMATCH[1]}"
+              echo "major-minor=${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            fi
+          } >> "$GITHUB_OUTPUT"
+          echo "Version: $version" >> "$GITHUB_STEP_SUMMARY"

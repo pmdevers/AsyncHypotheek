@@ -1,0 +1,51 @@
+name: Build
+
+# Pull requests and main: build + test, images are built but not pushed (PR)
+# or pushed with a pre-release semver tag (main).
+# Tag vX.Y.Z[-pre]: images are pushed with release semver tags.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    uses: ./.github/workflows/_version.yml
+
+  test:
+    uses: ./.github/workflows/_test.yml
+
+  images:
+    needs: [version, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: AsyncHypotheek, image: async-hypotheek }
+          - { project: AsyncHypotheek.FinancielePositie, image: async-hypotheek-financiele-positie }
+          - { project: AsyncHypotheek.Security, image: async-hypotheek-security }
+          - { project: AsyncHypotheek.Acceptant, image: async-hypotheek-acceptant }
+          - { project: AsyncHypotheek.Adviseur, image: async-hypotheek-adviseur }
+          - { project: AsyncHypotheek.Klant, image: async-hypotheek-klant }
+    uses: ./.github/workflows/_docker-image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      project: ${{ matrix.project }}
+      image-name: ${{ matrix.image }}
+      version: ${{ needs.version.outputs.version }}
+      major-minor: ${{ needs.version.outputs.major-minor }}
+      major: ${{ needs.version.outputs.major }}
+      is-stable: ${{ needs.version.outputs.is-stable }}
+      push: ${{ github.event_name != 'pull_request' }}

@@ -19,7 +19,8 @@ EOSQL
 databases=(
     AsyncHypotheek
     AsyncHypotheekSecurity
-    AsyncHypotheekFinancielePositie
+    AsyncHypotheekFinancieringsOpzet
+    AsyncHypotheekAdviseur
 )
 
 for db in "${databases[@]}"; do

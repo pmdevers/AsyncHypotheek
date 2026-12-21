@@ -16,3 +16,4 @@ extensions are recorded as a dated amendment section and noted in the Status.
 | [0008](0008-frontend-technology-and-embedding.md) | Frontend technology and embedded delivery (amended: vue-router, vue-i18n) |
 | [0009](0009-redis-pubsub-for-sse-fanout.md) | Redis pub/sub for SSE fan-out |
 | [0010](0010-test-project-structure.md) | Test project structure |
+| [0011](0011-docker-images-and-semver-pipeline.md) | Docker images and semver release pipeline |
