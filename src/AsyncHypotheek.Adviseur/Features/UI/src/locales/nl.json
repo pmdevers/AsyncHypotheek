@@ -1,0 +1,25 @@
+{
+  "app": { "naam": "AsyncHypotheek Adviseur" },
+  "navigatie": {
+    "dossiers": "Dossiers",
+    "gebruikersmenu": "Gebruikersmenu",
+    "uitloggen": "Uitloggen"
+  },
+  "status": {
+    "laden": "Laden…",
+    "leeg": "Geen resultaten.",
+    "fout": "Er ging iets mis.",
+    "opnieuw": "Opnieuw proberen"
+  },
+  "fouten": {
+    "onjuiste_gegevens": "Onjuiste gegevens.",
+    "te_veel_pogingen": "Te veel pogingen, probeer het later opnieuw.",
+    "niet_ingelogd": "U bent niet ingelogd.",
+    "token_verlopen": "Uw sessie is verlopen, log opnieuw in.",
+    "token_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
+    "sessie_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
+    "sessie_verlopen": "Uw sessie is verlopen, log opnieuw in.",
+    "antiforgery_ongeldig": "De aanvraag kon niet worden geverifieerd, probeer het opnieuw.",
+    "onbekend": "Er ging iets mis, probeer het later opnieuw."
+  }
+}
