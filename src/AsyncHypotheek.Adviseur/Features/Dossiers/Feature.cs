@@ -1,0 +1,55 @@
+using MinimalKafka;
+using MinimalKafka.Attributes;
+
+namespace AsyncHypotheek.Adviseur.Features.Dossiers;
+
+public static class Feature
+{
+    public const string DossiersTopic = "dossiers";
+    public const string MedewerkersTopic = "medewerkers";
+    public const string HypotheekgeversTopic = "hypotheekgevers";
+
+    extension(IServiceCollection services)
+    {
+        public IServiceCollection AddDossiersFeature()
+        {
+            services.AddScoped<DossierReadModel>();
+            services.AddScoped<DossierQueries>();
+            return services;
+        }
+    }
+
+    extension(WebApplication app)
+    {
+        /// <summary>Registers the state-topic consumers and the <c>/api/dossiers</c> routes on the authenticated <c>/api</c> group.</summary>
+        public WebApplication MapDossiers(RouteGroupBuilder api)
+        {
+            app.MapTopic(DossiersTopic, ConsumeDossier);
+            app.MapTopic(MedewerkersTopic, ConsumeMedewerker);
+            app.MapTopic(HypotheekgeversTopic, ConsumeHypotheekgever);
+
+            var group = api.MapGroup("dossiers").WithTags("Dossiers");
+            group.MapGet(ListDossiers.Route, ListDossiers.HandleAsync);
+            group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
+            return app;
+        }
+    }
+
+    public static Task ConsumeDossier(
+        [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,
+        [FromValue] DossierState state,
+        CancellationToken cancellationToken)
+        => readModel.UpsertDossierAsync(state, cancellationToken);
+
+    public static Task ConsumeMedewerker(
+        [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,
+        [FromValue] MedewerkerState state,
+        CancellationToken cancellationToken)
+        => readModel.UpsertMedewerkerAsync(state, cancellationToken);
+
+    public static Task ConsumeHypotheekgever(
+        [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,
+        [FromValue] HypotheekgeverState state,
+        CancellationToken cancellationToken)
+        => readModel.UpsertHypotheekgeverAsync(state, cancellationToken);
+}
