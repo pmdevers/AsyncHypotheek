@@ -28,3 +28,27 @@ together (a partial reset leaves the read model and the topics out of sync):
    (or remove the `asynchypotheek-redpanda-v24-data` volume).
 4. Start the AppHost; the EF migration recreates the schema, including the
    `DossiernummerTellers` counter table.
+
+## Gateway (single origin)
+
+The `gateway` resource (`Aspire.Hosting.Yarp` `AddYarp`, runs as a container) is
+the one origin for browser traffic ([ADR 0001](../../docs/architecture/decisions/0001-no-http-between-services.md),
+decision ticket #11). Its URL is shown in the dashboard; no address is hard-coded.
+It does not carry service-to-service traffic.
+
+| Route | Match | Target |
+| --- | --- | --- |
+| SSE | any path with `Accept: text/event-stream` (order -1) | `adviseur` |
+| Auth | `/auth/{**catch-all}` (prefix kept) | `security` |
+| Default | `/{**catch-all}` (`/api/*`, UI) | `adviseur` |
+
+The SSE route disables response buffering, uses a 5 minute activity timeout
+(heartbeat is 20 s), removes `Accept-Encoding` towards the backend so the stream
+is not compressed, and sets `Cache-Control: no-cache` and `X-Accel-Buffering: no`.
+It is matched on the `Accept` header because Adviseur has no SSE endpoint yet;
+tighten it to a path once one exists.
+
+YARP adds `X-Forwarded-For/Proto/Host/Prefix` by default. Services only see the
+real client IP once they enable forwarded-headers handling themselves (not done
+here). Adviseur does not yet `WithReference(security)`; the later JWKS ticket
+adds that single permitted exception.

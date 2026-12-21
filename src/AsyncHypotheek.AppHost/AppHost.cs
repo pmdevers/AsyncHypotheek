@@ -1,3 +1,9 @@
+using Aspire.Hosting.Yarp;
+using Aspire.Hosting.Yarp.Transforms;
+using Yarp.ReverseProxy.Configuration;
+using Yarp.ReverseProxy.Forwarder;
+using Yarp.ReverseProxy.Transforms;
+
 var builder = DistributedApplication.CreateBuilder(args);
 
 var postgres = builder.AddPostgres("postgres")
@@ -58,7 +64,7 @@ builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Acceptant/AsyncHypothee
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj")
+var adviseur = builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
@@ -72,7 +78,7 @@ builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypotheek.Klant.
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
+var security = builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
     .WithReference(securityDb)
     .WithReference(kafka)
     .WaitFor(securityDb)
@@ -87,5 +93,37 @@ builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePosi
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
+
+// Single browser origin (ADR 0001, decision ticket #11): /auth/* -> security (prefix kept),
+// everything else -> adviseur. Browser traffic only; not service-to-service traffic.
+// YARP adds X-Forwarded-For/Proto/Host/Prefix by default; backends only see the real
+// client IP once they enable forwarded-headers handling themselves.
+builder.AddYarp("gateway")
+    .WithConfiguration(yarp =>
+    {
+        // SSE (EventSource sends Accept: text/event-stream): no buffering, no compression,
+        // 5 minute activity timeout (heartbeat is 20 s), proxy-hostile caching disabled.
+        var sseCluster = yarp.AddCluster(adviseur)
+            .WithForwarderRequestConfig(new ForwarderRequestConfig
+            {
+                AllowResponseBuffering = false,
+                ActivityTimeout = TimeSpan.FromMinutes(5),
+            });
+
+        yarp.AddRoute("/{**catch-all}", sseCluster)
+            .WithMatchHeaders(new RouteHeader
+            {
+                Name = "Accept",
+                Values = ["text/event-stream"],
+                Mode = HeaderMatchMode.Contains,
+            })
+            .WithOrder(-1)
+            .WithTransformRequestHeaderRemove("Accept-Encoding")
+            .WithTransformResponseHeader("Cache-Control", "no-cache", append: false, ResponseCondition.Always)
+            .WithTransformResponseHeader("X-Accel-Buffering", "no", append: false, ResponseCondition.Always);
+
+        yarp.AddRoute("/auth/{**catch-all}", security);
+        yarp.AddRoute("/{**catch-all}", adviseur);
+    });
 
 await builder.Build().RunAsync();
