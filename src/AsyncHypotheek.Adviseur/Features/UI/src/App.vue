@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import { Button } from "@/components/ui/button"
+import { RouterView } from "vue-router"
+import AppLayout from "@/components/AppLayout.vue"
 </script>
 
 <template>
-  <main class="flex min-h-screen items-center justify-center bg-background p-6 text-foreground">
-    <section class="w-full max-w-lg space-y-4 rounded-lg border p-8">
-      <h1 class="text-3xl font-semibold tracking-tight">AsyncHypotheek Adviseur</h1>
-      <p class="text-muted-foreground">De adviseuromgeving is klaar voor ontwikkeling.</p>
-      <Button as="a" href="https://www.shadcn-vue.com/docs/components">
-        Bekijk componenten
-      </Button>
-    </section>
-  </main>
+  <AppLayout>
+    <RouterView />
+  </AppLayout>
 </template>
