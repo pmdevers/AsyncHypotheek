@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from "vue-i18n"
 import { RouterLink } from "vue-router"
+import { useSession } from "@/features/auth/useSession"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -10,7 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 
 const { t } = useI18n()
-const emit = defineEmits<{ uitloggen: [] }>()
+const session = useSession()
 </script>
 
 <template>
@@ -25,11 +26,11 @@ const emit = defineEmits<{ uitloggen: [] }>()
       <DropdownMenu>
         <DropdownMenuTrigger as-child>
           <Button variant="ghost" :aria-label="t('navigatie.gebruikersmenu')">
-            {{ t("navigatie.gebruikersmenu") }}
+            {{ session.sessie.value?.name ?? t("navigatie.gebruikersmenu") }}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem @select="emit('uitloggen')">{{ t("navigatie.uitloggen") }}</DropdownMenuItem>
+          <DropdownMenuItem @select="session.logout()">{{ t("navigatie.uitloggen") }}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

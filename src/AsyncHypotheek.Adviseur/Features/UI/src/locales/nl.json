@@ -5,6 +5,18 @@
     "gebruikersmenu": "Gebruikersmenu",
     "uitloggen": "Uitloggen"
   },
+  "auth": {
+    "inloggen": "Inloggen",
+    "email": "E-mailadres",
+    "wachtwoord": "Wachtwoord",
+    "wachtOpnieuw": "Te veel pogingen, probeer het over {seconden} seconden opnieuw.",
+    "wachtwoordInstellen": "Wachtwoord instellen",
+    "nieuwWachtwoord": "Nieuw wachtwoord",
+    "herhaalWachtwoord": "Herhaal wachtwoord",
+    "wachtwoordOpslaan": "Wachtwoord opslaan",
+    "wachtwoordenVerschillen": "De wachtwoorden komen niet overeen.",
+    "wachtwoordIngesteld": "Uw wachtwoord is ingesteld. U kunt nu inloggen."
+  },
   "status": {
     "laden": "Laden…",
     "leeg": "Geen resultaten.",
@@ -19,6 +31,8 @@
     "token_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
     "sessie_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
     "sessie_verlopen": "Uw sessie is verlopen, log opnieuw in.",
+    "uitnodiging_ongeldig": "De uitnodiging is ongeldig of verlopen.",
+    "wachtwoord_ongeldig": "Het wachtwoord voldoet niet aan de eisen (te kort).",
     "antiforgery_ongeldig": "De aanvraag kon niet worden geverifieerd, probeer het opnieuw.",
     "onbekend": "Er ging iets mis, probeer het later opnieuw."
   }

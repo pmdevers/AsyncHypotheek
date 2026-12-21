@@ -5,6 +5,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string | null,
     message?: string,
+    /** Seconds from the Retry-After header, when present. */
+    readonly retryAfter: number | null = null,
   ) {
     super(message ?? code ?? `HTTP ${status}`)
     this.name = "ApiError"
@@ -26,6 +28,7 @@ export interface ApiClient {
 
 export const antiforgeryPath = "/auth/antiforgery/token"
 export const refreshPath = "/auth/refresh"
+export const mePath = "/auth/me"
 const antiforgeryHeader = "X-XSRF-TOKEN"
 const antiforgeryInvalid = "antiforgery_ongeldig"
 // Auth calls whose 401 is a real answer, not an expired session.
@@ -90,7 +93,8 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
 
     if (response.status === 401 && !noRefreshPaths.includes(path)) {
       if (await refresh()) response = await send(method, path, body, init)
-      if (response.status === 401) options.onUnauthorized?.()
+      // /auth/me is the session probe: its caller decides where to go.
+      if (response.status === 401 && path !== mePath) options.onUnauthorized?.()
     }
 
     if (!response.ok) throw await toApiError(response)
@@ -117,5 +121,6 @@ async function errorCode(response: Response): Promise<string | null> {
 }
 
 async function toApiError(response: Response): Promise<ApiError> {
-  return new ApiError(response.status, await errorCode(response))
+  const header = Number(response.headers.get("Retry-After"))
+  return new ApiError(response.status, await errorCode(response), undefined, header > 0 ? header : null)
 }
