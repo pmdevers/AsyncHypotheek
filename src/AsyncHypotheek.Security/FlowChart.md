@@ -18,6 +18,7 @@ flowchart LR
         ARefresh["POST /auth/refresh"]
         ALogout["POST /auth/logout"]
         APassword["POST /auth/password (invite token + new password)"]
+        ADevCreate["POST /development/adviseurs (Development only)"]
         AMe["GET /auth/me"]
         AJwks["GET /.well-known/jwks.json"]
         ASessions["SessionService + SigningKeyRing"]
@@ -28,6 +29,7 @@ flowchart LR
         UProjector["UserProjector (consumer)"]
         MState@{ shape: h-cyl, label: "medewerkers (Dossier service)" }
         UProvision["ProvisionAdviseur (consumer)"]
+        USync["DevelopmentAdviseurPasswordSynchronizer"]
         UTokens[("PasswordTokens (hashed)")]
         UState@{ shape: h-cyl, label: "users" }
         UErrors@{ shape: h-cyl, label: "user-errors" }
@@ -41,10 +43,12 @@ flowchart LR
     Browser --> ARefresh --> ASessions
     Browser --> ALogout --> ASessions
     Browser --> APassword -->|"UserPasswordChanged"| UEvents
+    Browser --> ADevCreate -->|"UserCreated with development password hash"| UEvents
     APassword <--> UTokens
     MState --> UProvision
     UProvision -->|"UserCreated, UserInvited"| UEvents
     UProvision <--> UTokens
+    USync -->|"UserPasswordChanged (Development only)"| UEvents
     Browser --> AMe --> ASessions
     Verifier --> AJwks --> ASessions
     ASessions <--> SecurityDB
@@ -57,6 +61,13 @@ flowchart LR
 ```
 
 ## Provisioning Adviseur users
+
+- `POST /development/adviseurs` is mapped only in the `Development` environment
+  and requires the antiforgery header. It accepts an email, password and optional
+  display name, hashes the password in Security, and produces `UserCreated` for
+  a new Adviseur identity. It answers `202`; the user can log in after the
+  projector applies the event. This endpoint creates an identity only; normal
+  Medewerker provisioning remains the production-compatible path.
 
 - Security consumes the `medewerkers` state topic (key `MedewerkerId`; only `Id`,
   `Voornaam`, `Achternaam`, `Email` are read). For each Medewerker without a user it

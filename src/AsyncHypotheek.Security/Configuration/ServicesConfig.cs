@@ -50,6 +50,13 @@ public static class ServiceConfigs
                 config.WithClaimCheck();
             });
 
+            if (builder.Environment.IsDevelopment())
+            {
+                services.Configure<AdviseurSeedOptions>(
+                    builder.Configuration.GetSection(AdviseurSeedOptions.SectionName));
+                services.AddHostedService<DevelopmentAdviseurPasswordSynchronizer>();
+            }
+
             logger.ServicesRegistered("Configuration");
 
             return builder;

@@ -1,0 +1,8 @@
+:root { font-family: system-ui, sans-serif; color: #172033; background: #f5f7fb; }
+body { margin: 0; }
+main { max-width: 760px; margin: 3rem auto; padding: 2rem; background: white; border-radius: 12px; }
+form { display: grid; gap: .75rem; max-width: 28rem; }
+input, button { padding: .65rem .8rem; font: inherit; }
+button { margin: .25rem; cursor: pointer; }
+.error { color: #b42318; }
+pre { white-space: pre-wrap; }

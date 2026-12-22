@@ -1,3 +1,4 @@
+using AsyncHypotheek.Security.Features.Auth;
 using MinimalKafka;
 using MinimalKafka.Stream.Aggregate;
 
@@ -16,6 +17,14 @@ public static class Feature
                 x.EventsTopic = "user-events";
                 x.StateTopic = "users";
             });
+
+            if (app.Environment.IsDevelopment())
+            {
+                app.MapPost(CreateDevelopmentAdviseur.Route, CreateDevelopmentAdviseur.HandleAsync)
+                    .WithTags("Development")
+                    .AddEndpointFilter<RequireAntiforgery>();
+            }
+
             return app;
         }
     }

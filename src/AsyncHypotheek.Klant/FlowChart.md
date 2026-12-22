@@ -14,8 +14,9 @@ flowchart LR
     UCache[("Redis user repository")]
     UGet["GET /api/users/{userId}"]
     URealtime["GET /api/users/{userId}/realtime (SSE)"]
+    UI["GET /klant and subpaths: embedded UI"]
 
-    Client --> UGet & URealtime
+    Client --> UGet & URealtime & UI
     UGet --> UCache --> UConsumer --> UState
     URealtime -->|"filter by userId"| UChannel --> UChannelConsumer --> UState
 ```
@@ -28,7 +29,7 @@ flowchart LR
   separate ticket.
 - Other HTTP handling: `/ready`, `/startup`, `/liveness` (any method),
   `antiforgery` token handling via `MapAntiForgery()`, and embedded UI static
-  files with an index.html fallback via `MapUI()`. OpenAPI and Scalar
+  files with an index.html fallback under `/klant` via `MapUI("/klant")`. OpenAPI and Scalar
   (`/openapi`) are mapped only in development or testing.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
 - `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.

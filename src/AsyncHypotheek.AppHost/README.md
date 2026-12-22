@@ -43,6 +43,11 @@ start; the migration recreates the schema on startup. The `adviseur` consumers
 upsert idempotently, so replays are safe. Include it in "Reset dev data" above
 when resetting Postgres.
 
+The Developer workflow read model lives in `developerdb`
+(`AsyncHypotheekDeveloper`) and is rebuilt from the Developer service's
+migrations. It observes medewerker and user event/error topics and produces
+`medewerker-events`.
+
 ## Gateway (single origin)
 
 The `gateway` resource (`Aspire.Hosting.Yarp` `AddYarp`, runs as a container) is
@@ -52,15 +57,17 @@ It does not carry service-to-service traffic.
 
 | Route | Match | Target |
 | --- | --- | --- |
-| SSE | any path with `Accept: text/event-stream` (order -1) | `adviseur` |
+| Adviseur SSE | `/api/dossiers/stream` with `Accept: text/event-stream` | `adviseur` |
+| Developer SSE | `/api/developer/workflows/realtime` with `Accept: text/event-stream` | `developer` |
 | Auth | `/auth/{**catch-all}` (prefix kept) | `security` |
-| Default | `/{**catch-all}` (`/api/*`, UI) | `adviseur` |
+| Developer API | `/api/developer/{**catch-all}` | `developer` |
+| Portals | `/klant`, `/developer`, `/adviseur`, `/acceptant` and their subpaths | respective portal service |
+| Default | `/{**catch-all}` (e.g. Adviseur `/api/*`) | `adviseur` |
 
-The SSE route disables response buffering, uses a 5 minute activity timeout
-(heartbeat is 20 s), removes `Accept-Encoding` towards the backend so the stream
-is not compressed, and sets `Cache-Control: no-cache` and `X-Accel-Buffering: no`.
-It is matched on the `Accept` header because Adviseur has no SSE endpoint yet;
-tighten it to a path once one exists.
+Portal paths are forwarded unchanged and also work on the service's own address.
+There is no portal or redirect at `/`. Developer's UI and API are available only in
+Development and Testing. The SSE routes disable response buffering and compression,
+use a 5 minute activity timeout, and set `Cache-Control: no-cache` and `X-Accel-Buffering: no`.
 
 YARP adds `X-Forwarded-For/Proto/Host/Prefix` by default. Services only see the
 real client IP once they enable forwarded-headers handling themselves (not done

@@ -1,0 +1,70 @@
+@baseUrl = http://localhost:11530
+@gatewayUrl = https://localhost:40893
+@email = dev.adviseur@example.com
+@password = test1234
+@xsrfToken = replace-with-token-from-antiforgery-response
+
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Public signing keys
+GET {{baseUrl}}/.well-known/jwks.json
+
+### Get antiforgery token through the gateway
+GET {{gatewayUrl}}/auth/antiforgery/token
+Accept: text/plain
+
+### Login
+POST {{gatewayUrl}}/auth/login
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "domain": "Adviseur",
+  "email": "{{email}}",
+  "password": "{{password}}"
+}
+
+### Current session
+GET {{gatewayUrl}}/auth/me
+
+### Refresh session
+POST {{gatewayUrl}}/auth/refresh
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### Logout
+POST {{gatewayUrl}}/auth/logout
+X-XSRF-TOKEN: {{xsrfToken}}
+
+### Create local Adviseur identity (Development only)
+POST {{gatewayUrl}}/auth/development/adviseurs
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "email": "jane.jansen@example.com",
+  "password": "replace-with-a-password-of-at-least-12-characters",
+  "naam": "Jane Jansen"
+}
+
+### Set password with an invite token
+POST {{gatewayUrl}}/auth/password
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "token": "replace-with-invite-token",
+  "password": "{{password}}"
+}

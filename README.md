@@ -30,8 +30,6 @@ Start with read-only discovery/review tasks. For implementation, use a dedicated
 
 ## Realtime through the gateway
 
-The Adviseur Dossier stream (`GET /api/dossiers/stream`) reaches the browser through the YARP gateway route that
-matches `Accept: text/event-stream` (native `EventSource` sends it), which disables buffering and compression for
-SSE. That route sends *every* event-stream request to Adviseur, so a future SSE endpoint on another service under
-the same origin would need a path match instead. Matching `/api/dossiers/stream` explicitly would be more precise;
-the header match is left as is because it works for the current single SSE endpoint.
+The Adviseur Dossier stream (`GET /api/dossiers/stream`) and Developer workflow stream
+(`GET /api/developer/workflows/realtime`) have dedicated YARP routes matching their paths and
+`Accept: text/event-stream`. This disables buffering and compression without intercepting other portal requests.

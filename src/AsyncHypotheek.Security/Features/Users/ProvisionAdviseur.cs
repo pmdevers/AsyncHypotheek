@@ -1,6 +1,7 @@
 using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Security.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
+using MinimalKafka;
 using MinimalKafka.Attributes;
 using MinimalKafka.Producing;
 
@@ -18,9 +19,9 @@ public static class ProvisionAdviseur
         [FromServices] IKafkaProducer producer,
         [FromServices] AppDbContext context,
         [FromServices] PasswordTokenService tokens,
-        [FromServices] IHostEnvironment environment,
         [FromServices] ILogger<MedewerkerState> logger,
         [FromValue] MedewerkerState medewerker,
+        KafkaContext kafkaContext,
         CancellationToken cancellationToken)
     {
         if (!UserKey.TryParse($"{UserDomain.Adviseur}:{medewerker.Email}", null, out var key)
@@ -37,18 +38,18 @@ public static class ProvisionAdviseur
             return;
 
         var name = $"{medewerker.Voornaam} {medewerker.Achternaam}".Trim();
+        var headers = new KafkaHeaders(kafkaContext.Headers);
         await producer.ProduceAsync(UserProjector.EventsTopic, key,
-            new UserCreated(medewerker.Id, name, null), cancellationToken: cancellationToken);
+            new UserCreated(medewerker.Id, name, null), headers: headers, cancellationToken: cancellationToken);
 
         var invite = tokens.Issue(key);
         await producer.ProduceAsync(UserProjector.EventsTopic, key,
-            new UserInvited(invite.Token, invite.ExpiresAt), cancellationToken: cancellationToken);
+            new UserInvited(invite.Token, invite.ExpiresAt), headers: headers, cancellationToken: cancellationToken);
         await context.SaveChangesAsync(cancellationToken);
 
-        if (environment.IsDevelopment())
-            logger.InviteIssuedForDevelopment(key.ToString(), invite.Token);
-        else
-            logger.InviteIssued(medewerker.Id);
+        // The token is intentionally available only through the developer workflow read model;
+        // it must not enter general application logs or traces.
+        logger.InviteIssued(medewerker.Id);
     }
 }
 

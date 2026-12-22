@@ -1,0 +1,75 @@
+@baseUrl = http://localhost:11528
+@gatewayUrl = https://localhost:40893
+@xsrfToken = replace-with-token-from-antiforgery-response
+@medewerkerId = 0198a1b2-0000-7000-8000-000000000001
+@hypotheekgeverId = 00000000-0000-0000-0000-000000000001
+@dossierId = 00000000-0000-0000-0000-000000000002
+
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Antiforgery token
+GET {{gatewayUrl}}/antiforgery/token
+
+### Current Adviseur
+GET {{gatewayUrl}}/api/me
+
+### List Dossiers
+GET {{gatewayUrl}}/api/dossiers?zoek=Jansen&sorteer=achternaam&status=Open&pagina=1&grootte=20
+
+### Get Dossier
+GET {{gatewayUrl}}/api/dossiers/{{dossierId}}
+
+### Create Dossier
+POST {{gatewayUrl}}/api/dossiers
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "regiseurId": "{{medewerkerId}}",
+  "hypotheekgeverId": "{{hypotheekgeverId}}"
+}
+
+### Reassign Dossier
+POST {{gatewayUrl}}/api/dossiers/{{dossierId}}/regiseur
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "regiseurId": "{{medewerkerId}}"
+}
+
+### Dossier realtime
+GET {{gatewayUrl}}/api/dossiers/stream
+Accept: text/event-stream
+
+### Search Hypotheekgevers
+GET {{gatewayUrl}}/api/hypotheekgevers?zoek=Jansen
+
+### Create Hypotheekgever
+POST {{gatewayUrl}}/api/hypotheekgevers
+Content-Type: application/json
+X-XSRF-TOKEN: {{xsrfToken}}
+
+{
+  "voornaam": "Jan",
+  "achternaam": "Jansen"
+}
+
+### Search Medewerkers
+GET {{gatewayUrl}}/api/medewerkers?zoek=Jansen
+
+### Version
+GET {{gatewayUrl}}/version

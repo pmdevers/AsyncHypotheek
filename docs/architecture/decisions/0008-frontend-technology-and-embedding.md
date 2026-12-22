@@ -23,9 +23,11 @@ a separate web host.
   service assembly: `EmbeddedResource Include="Features\UI\dist\**\*"` with
   `GenerateEmbeddedFilesManifest` and `Microsoft.Extensions.FileProviders.Embedded`.
   All other `Features\UI` files are excluded from compile and content.
-- The service serves the files with `app.MapUI()` from
+- The service serves the files with `app.MapUI(path)` from
   `AsyncHypotheek.Shared.Features.UI`, called last in `UseAppMiddleware()`
-  (static files plus an index.html fallback for unmatched routes).
+  (static files plus an index.html fallback under the portal path). The Vite
+  base and Vue Router history base, where used, match that path. The gateway
+  preserves it when proxying to the service.
 - Frontends talk to the backend of their own service over HTTP/SSE only;
   they do not call other services (ADR 0001).
 
@@ -47,6 +49,6 @@ a separate web host.
   the UI sources are newer than `dist/index.html`, then embeds `dist`. Bun must
   be installed; skip with `-p:BuildFrontend=false`. CI and the Dockerfile need
   Bun available.
-- Because of the fallback route, unknown routes return index.html, so map API
-  routes before `MapUI()`.
+- Unmatched non-file routes under a portal path return its index.html. API
+  routes are mapped separately, before `MapUI(path)`.
 - Components are added with `bunx --bun shadcn-vue@latest add <component>`.

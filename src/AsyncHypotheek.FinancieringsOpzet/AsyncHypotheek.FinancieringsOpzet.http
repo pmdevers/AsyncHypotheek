@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:0000
+@financieringId = 00000000-0000-0000-0000-000000000003
+@leningdeelId = 00000000-0000-0000-0000-000000000004
+
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Create Leningdeel
+POST {{baseUrl}}/api/leningdelen
+Content-Type: application/json
+
+{
+  "financieringId": "{{financieringId}}",
+  "startdatum": "2026-01-01",
+  "looptijdMaanden": 360,
+  "rentevasteperiodeMaanden": 120
+}
+
+### Get Leningdeel
+GET {{baseUrl}}/api/leningdelen/{{leningdeelId}}
+
+### Leningdeel realtime
+GET {{baseUrl}}/api/leningdelen/{{leningdeelId}}/realtime
+Accept: text/event-stream

@@ -1,0 +1,1 @@
+:root{color:#172033;background:#f5f7fb;font-family:system-ui,sans-serif}body{margin:0}main{background:#fff;border-radius:12px;max-width:760px;margin:3rem auto;padding:2rem}form{gap:.75rem;max-width:28rem;display:grid}input,button{font:inherit;padding:.65rem .8rem}button{cursor:pointer;margin:.25rem}.error{color:#b42318}pre{white-space:pre-wrap}

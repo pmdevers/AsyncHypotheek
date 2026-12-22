@@ -42,9 +42,10 @@ is allowed.
   `WithReference(security)` on Adviseur in the AppHost. This is the one
   documented exception to "no `WithReference` between services"; it is not
   hard-coded.
-- Browser traffic goes through a YARP gateway in the AppHost (`/auth/*` to
-  Security, everything else to Adviseur); the gateway proxies browser traffic
-  only and is not service-to-service traffic.
+- Browser traffic goes through a YARP gateway in the AppHost. It routes `/auth/*`
+  to Security, preserves service API paths, and sends `/klant`, `/developer`,
+  `/adviseur`, `/acceptant` and their subpaths to the corresponding portal.
+  The gateway proxies browser traffic only and is not service-to-service traffic.
 
 ## Consequences
 

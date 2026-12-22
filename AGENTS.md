@@ -67,3 +67,17 @@ Full version: [docs/architecture/engineering-rules.md](docs/architecture/enginee
   which commands ran.
 - Never commit secrets or log sensitive data; keep auth and data isolation intact.
 - Make the smallest coherent change, review the diff, state what was not verified.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues for `pmdevers/AsyncHypotheek`; use the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, and `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+This is a single-context repository. Read `GLOSSARY.md` and relevant ADRs in `docs/adr/` before domain or architecture work. See `docs/agents/domain.md`.

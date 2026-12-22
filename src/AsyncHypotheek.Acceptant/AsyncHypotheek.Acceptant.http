@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:0000
+@userId = jane@example.com
+
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Create user
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "userId": "{{userId}}",
+  "name": "Jane Jansen",
+  "passwordHash": "replace-with-a-test-hash"
+}
+
+### Get user
+GET {{baseUrl}}/api/users/{{userId}}

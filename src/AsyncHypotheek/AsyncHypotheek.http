@@ -1,5 +1,109 @@
-@baseUrl = http://localhost:5105
+@baseUrl = http://localhost:11534
+@email = jane@example.com
+@medewerkerId = 0198a1b2-0000-7000-8000-000000000001
+@hypotheekgeverId = 00000000-0000-0000-0000-000000000001
+@dossierId = 00000000-0000-0000-0000-000000000002
+@financieringId = 00000000-0000-0000-0000-000000000003
+@documentId = 00000000-0000-0000-0000-000000000005
 
-### Live mortgage events (Development/Testing; requires configured Kafka and an assigned topic)
-GET {{baseUrl}}/api/events
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Antiforgery token
+GET {{baseUrl}}/antiforgery/token
+
+### Create Medewerker
+POST {{baseUrl}}/medewerkers
+Content-Type: application/json
+
+{
+  "voornaam": "Jane",
+  "achternaam": "Jansen",
+  "email": "{{email}}"
+}
+
+### Get Medewerker
+GET {{baseUrl}}/medewerkers/{{medewerkerId}}
+
+### Medewerker realtime
+GET {{baseUrl}}/medewerkers/realtime
 Accept: text/event-stream
+
+### Create Hypotheekgever
+POST {{baseUrl}}/hypotheekgevers
+Content-Type: application/json
+
+{
+  "voornaam": "Jan",
+  "achternaam": "Jansen"
+}
+
+### Get Hypotheekgever
+GET {{baseUrl}}/hypotheekgevers/{{hypotheekgeverId}}
+
+### Hypotheekgever realtime
+GET {{baseUrl}}/hypotheekgevers/realtime
+Accept: text/event-stream
+
+### Create Financiering
+POST {{baseUrl}}/api/financiering
+
+### Get Financiering
+GET {{baseUrl}}/api/financiering/{{financieringId}}
+
+### Financiering realtime
+GET {{baseUrl}}/api/financiering/realtime
+Accept: text/event-stream
+
+### Get Dossier
+GET {{baseUrl}}/api/dossiers/{{dossierId}}
+
+### Dossier realtime
+GET {{baseUrl}}/api/dossiers/{{dossierId}}/realtime
+Accept: text/event-stream
+
+### Add Financiering to Dossier
+POST {{baseUrl}}/api/dossiers/{{dossierId}}/financieringen
+Content-Type: application/json
+
+{
+  "financieringId": "{{financieringId}}"
+}
+
+### Request offer
+POST {{baseUrl}}/api/dossiers/{{dossierId}}/offerte-aanvragen
+Content-Type: application/json
+
+{
+  "financieringId": "{{financieringId}}"
+}
+
+### Get Document
+GET {{baseUrl}}/documents/{{documentId}}
+
+### Document realtime
+GET {{baseUrl}}/documents/realtime
+Accept: text/event-stream
+
+### Upload document
+POST {{baseUrl}}/documents/{{email}}
+Content-Type: multipart/form-data; boundary=DocumentBoundary
+
+--DocumentBoundary
+Content-Disposition: form-data; name="files"; filename="voorbeeld.txt"
+Content-Type: text/plain
+
+Dit is een lokaal testdocument.
+--DocumentBoundary--

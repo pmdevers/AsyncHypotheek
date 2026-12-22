@@ -21,6 +21,7 @@ databases=(
     AsyncHypotheekSecurity
     AsyncHypotheekFinancieringsOpzet
     AsyncHypotheekAdviseur
+    AsyncHypotheekDeveloper
 )
 
 for db in "${databases[@]}"; do

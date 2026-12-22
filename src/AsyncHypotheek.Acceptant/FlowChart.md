@@ -1,6 +1,6 @@
 # Acceptant: HTTP endpoints and Kafka consumers
 
-Health checks, the embedded UI (`MapUI()`, ADR 0008) and, in development or
+Health checks, the embedded UI (`MapUI("/acceptant")`, ADR 0008) and, in development or
 testing, OpenAPI/Scalar are mapped by `Configuration/MiddlewareConfig.cs`. No
 Kafka topics or consumers are registered.
 
@@ -8,7 +8,7 @@ Kafka topics or consumers are registered.
 flowchart LR
     Client["HTTP client"]
     Health["GET /ready, /startup, /liveness"]
-    UI["Embedded UI static files + index.html fallback"]
+    UI["GET /acceptant and subpaths: embedded UI"]
     Client --> Health & UI
 ```
 
