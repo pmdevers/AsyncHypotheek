@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { RouterView, useRoute, useRouter } from "vue-router"
 import { ArrowDownIcon } from "@lucide/vue"
@@ -17,8 +17,20 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { foutSleutel } from "@/i18n"
+import VerbindingsStatus from "@/components/VerbindingsStatus.vue"
 import { ApiError } from "@/lib/api"
+import { cn } from "@/lib/utils"
 import { useApi } from "@/features/auth/useApi"
+import { useSession } from "@/features/auth/useSession"
+import DossierDrawer from "./DossierDrawer.vue"
+import { datum, hypotheekgever } from "./formatteer"
+import { pasEventToe } from "./liveUpdates"
+import {
+  dossierStreamKey,
+  maakSessiecontrole,
+  useDossierStream,
+  useEventSourceFactory,
+} from "./useDossierStream"
 import { useDossiers } from "./useDossiers"
 import { leesZoekopdracht, schrijfQuery } from "./zoekopdracht"
 import { dossierstatussen, standaardGrootte, type DossierRij, type DossierZoekopdracht, type Sortering } from "./types"
@@ -31,9 +43,58 @@ const route = useRoute()
 const router = useRouter()
 
 const zoekopdracht = computed(() => leesZoekopdracht(route.query))
-const { data, laden, fout, opnieuw } = useDossiers(useApi(), zoekopdracht)
+const api = useApi()
+const { data, laden, fout, opnieuw } = useDossiers(api, zoekopdracht)
 
-const datum = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeZone: "Europe/Amsterdam" })
+// --- live updates (one stream per tab; the drawer shares it through provide/inject) -----------
+
+const flashDuurMs = 1_500
+const wijzigingenBeschikbaar = ref(false)
+const geflitst = ref<ReadonlySet<string>>(new Set())
+const flashTimers = new Map<string, ReturnType<typeof setTimeout>>()
+
+const stream = useDossierStream({
+  createEventSource: useEventSourceFactory(),
+  controleerSessie: maakSessiecontrole(api, useSession()),
+})
+provide(dossierStreamKey, stream.context)
+
+async function herlaad() {
+  wijzigingenBeschikbaar.value = false
+  await opnieuw()
+}
+stream.context.registreerHerlaad(herlaad)
+
+function flits(dossierId: string) {
+  geflitst.value = new Set(geflitst.value).add(dossierId)
+  clearTimeout(flashTimers.get(dossierId))
+  flashTimers.set(
+    dossierId,
+    setTimeout(() => {
+      const rest = new Set(geflitst.value)
+      rest.delete(dossierId)
+      geflitst.value = rest
+      flashTimers.delete(dossierId)
+    }, flashDuurMs),
+  )
+}
+
+stream.context.abonneer((event) => {
+  if (!data.value) return
+  const toepassing = pasEventToe(data.value, zoekopdracht.value, event)
+  data.value = toepassing.pagina
+  if (toepassing.effect.soort === "bijgewerkt") flits(toepassing.effect.dossierId)
+  else if (toepassing.effect.soort === "vernieuwen") wijzigingenBeschikbaar.value = true
+})
+
+// A new query (search, sort, paging) loads fresh data: an older "changes available" no longer applies.
+watch(() => JSON.stringify(zoekopdracht.value), () => (wijzigingenBeschikbaar.value = false))
+
+onMounted(stream.start)
+onBeforeUnmount(() => {
+  stream.stop()
+  for (const timer of flashTimers.values()) clearTimeout(timer)
+})
 
 // --- query state in the URL ---------------------------------------------------------------
 
@@ -96,11 +157,6 @@ const foutMelding = computed(() => {
   return t(error instanceof ApiError ? foutSleutel(error.code) : "fouten.onbekend")
 })
 
-/** Names can be empty until the Hypotheekgever arrives: fall back to the Dossiernummer. */
-function hypotheekgever(rij: DossierRij): string {
-  return rij.hypotheekgeverNaam.trim() || rij.dossiernummer
-}
-
 function openen(rij: DossierRij) {
   void router.push({ name: "dossier", params: { id: rij.dossierId }, query: route.query })
 }
@@ -108,7 +164,17 @@ function openen(rij: DossierRij) {
 
 <template>
   <section class="flex flex-col gap-4">
-    <h1 class="text-xl font-semibold">{{ t("dossiers.titel") }}</h1>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1 class="text-xl font-semibold">{{ t("dossiers.titel") }}</h1>
+      <VerbindingsStatus :status="stream.status.value" @opnieuw="stream.opnieuw" />
+    </div>
+
+    <Alert v-if="wijzigingenBeschikbaar" role="status" aria-live="polite" data-testid="vernieuw-banner">
+      <AlertDescription class="flex items-center justify-between gap-4">
+        <span>{{ t("dossiers.wijzigingen") }}</span>
+        <Button variant="outline" size="sm" @click="herlaad">{{ t("dossiers.vernieuw") }}</Button>
+      </AlertDescription>
+    </Alert>
 
     <div class="flex flex-wrap items-end gap-4">
       <div class="flex flex-col gap-2">
@@ -191,7 +257,8 @@ function openen(rij: DossierRij) {
             v-for="rij in data?.items"
             :key="rij.dossierId"
             tabindex="0"
-            class="cursor-pointer focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            :data-dossier-id="rij.dossierId"
+            :class="cn('cursor-pointer focus-visible:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none', geflitst.has(rij.dossierId) && 'bg-highlight motion-safe:animate-in motion-safe:fade-in')"
             data-testid="dossier-rij"
             @click="openen(rij)"
             @keydown.enter.prevent="openen(rij)"
@@ -229,7 +296,7 @@ function openen(rij: DossierRij) {
       </Pagination>
     </div>
 
-    <!-- Child route: the Dossier drawer (#27) renders here. -->
+    <!-- Child route: the Dossier drawer renders here. -->
     <RouterView />
   </section>
 </template>

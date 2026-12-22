@@ -13,6 +13,8 @@ export interface DossierRij {
   hypotheekgeverNaam: string
   regiseurNaam: string
   aantalFinancieringen: number
+  /** Bumped on every read-model write; lower versions of the same Dossier are stale. */
+  versie: number
 }
 
 /** Matches ListDossiers.Response. */
@@ -31,3 +33,18 @@ export interface DossierZoekopdracht {
 }
 
 export const standaardGrootte = 25
+
+/** Matches GetDossier.Response: the row plus the Hypotheekgever id. */
+export interface DossierDetail extends DossierRij {
+  hypotheekgeverId: string | null
+}
+
+export type DossierWijzigingType = "bijgewerkt" | "verwijderd"
+
+/** The `data:` of an SSE `dossier` event (DossierEvent in the Adviseur API). */
+export interface DossierEvent {
+  type: DossierWijzigingType
+  dossierId: string
+  versie: number
+  dossier: DossierDetail | null
+}

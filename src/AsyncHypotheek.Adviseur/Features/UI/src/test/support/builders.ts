@@ -1,4 +1,4 @@
-import type { DossierPagina, DossierRij } from "@/features/dossiers/types"
+import type { DossierDetail, DossierEvent, DossierPagina, DossierRij } from "@/features/dossiers/types"
 
 export interface Sessie {
   subjectId: string
@@ -30,6 +30,7 @@ export function aDossier(overrides: Partial<DossierRij> = {}): DossierRij {
     hypotheekgeverNaam: "Jan Jansen",
     regiseurNaam: "Anna de Vries",
     aantalFinancieringen: 1,
+    versie: 1,
     ...overrides,
   }
 }
@@ -37,4 +38,21 @@ export function aDossier(overrides: Partial<DossierRij> = {}): DossierRij {
 /** Matches ListDossiers.Response. */
 export function aDossierPagina(items: DossierRij[] = [aDossier()], overrides: Partial<DossierPagina> = {}): DossierPagina {
   return { items, pagina: 1, grootte: 25, totaal: items.length, ...overrides }
+}
+
+/** Matches GetDossier.Response. */
+export function aDossierDetail(overrides: Partial<DossierDetail> = {}): DossierDetail {
+  return { ...aDossier(), hypotheekgeverId: "33333333-3333-3333-3333-333333333333", ...overrides }
+}
+
+/** Matches the SSE `dossier` event payload; "bijgewerkt" carries the full Dossier by default. */
+export function aDossierEvent(overrides: Partial<DossierEvent> = {}): DossierEvent {
+  const dossier = overrides.dossier === undefined && overrides.type !== "verwijderd" ? aDossierDetail() : overrides.dossier ?? null
+  return {
+    type: "bijgewerkt",
+    dossierId: dossier?.dossierId ?? aDossier().dossierId,
+    versie: dossier?.versie ?? 1,
+    ...overrides,
+    dossier,
+  }
 }
