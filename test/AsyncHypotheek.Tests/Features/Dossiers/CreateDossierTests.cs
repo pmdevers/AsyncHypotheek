@@ -7,12 +7,22 @@ namespace AsyncHypotheek.Tests.Features.Dossiers;
 
 public class CreateDossierTests
 {
-    private static async Task<DossierCreated> CreateAsync(RecordingProducer producer, InMemoryDossiernummerTeller teller, DateTimeOffset now)
+    private static async Task<DossierCreated> CreateAsync(RecordingProducer producer, InMemoryDossiernummerTeller teller, DateTimeOffset now, HypotheekgeverId? hypotheekgeverId = null)
     {
         var result = await CreateDossier.HandleAsync(producer, teller, new FakeTimeProvider(now),
-            new CreateDossier.Request(MedewerkerId.New()), CancellationToken.None);
+            new CreateDossier.Request(MedewerkerId.New(), hypotheekgeverId ?? HypotheekgeverId.New()), CancellationToken.None);
         await Assert.That(((IStatusCodeHttpResult)result).StatusCode).IsEqualTo(202);
         return (DossierCreated)producer.Produced[^1].Value!;
+    }
+
+    [Test]
+    public async Task EventDraagtHypotheekgeverId()
+    {
+        var gever = HypotheekgeverId.New();
+
+        var created = await CreateAsync(new RecordingProducer(), new InMemoryDossiernummerTeller(), DateTimeOffset.UtcNow, gever);
+
+        await Assert.That(created.HypotheekgeverId).IsEqualTo(gever);
     }
 
     [Test]

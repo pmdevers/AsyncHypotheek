@@ -10,7 +10,7 @@ public static class CreateDossier
 {
     public const string Route = "/";
 
-    public record Request([Required] MedewerkerId RegiseurId);
+    public record Request([Required] MedewerkerId RegiseurId, [Required] HypotheekgeverId HypotheekgeverId);
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,
@@ -26,7 +26,7 @@ public static class CreateDossier
         await producer.ProduceAsync(
             "dossier-events",
             dossierId,
-            new DossierCreated(request.RegiseurId, Dossiernummer.Format(jaar, volgnummer), aangemaaktOp),
+            new DossierCreated(request.RegiseurId, Dossiernummer.Format(jaar, volgnummer), aangemaaktOp, request.HypotheekgeverId),
             cancellationToken: cancellationToken);
         return Results.Accepted($"/dossier/{dossierId}", dossierId);
     }

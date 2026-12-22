@@ -21,6 +21,17 @@ public class DossierProjectorTests
     }
 
     [Test]
+    public async Task DossierCreatedZetHypotheekgeverId()
+    {
+        var gever = HypotheekgeverId.New();
+
+        var result = new DossierProjector().Apply(DossierId.New(), null,
+            new DossierCreated(MedewerkerId.New(), "2026-000042", DateTimeOffset.UtcNow, gever));
+
+        await Assert.That(result.State!.HypotheekgeverId).IsEqualTo(gever);
+    }
+
+    [Test]
     public async Task ReplayGeeftDezelfdeWaarden()
     {
         var id = DossierId.New();

@@ -13,6 +13,8 @@ public sealed class HypotheekgeverConfiguration : IEntityTypeConfiguration<Hypot
             .HasConversion(id => (Guid)id, value => HypotheekgeverId.From(value))
             .ValueGeneratedNever()
             .IsRequired();
+        builder.Property(hypotheekgever => hypotheekgever.Voornaam);
+        builder.Property(hypotheekgever => hypotheekgever.Achternaam);
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
     }
 }
