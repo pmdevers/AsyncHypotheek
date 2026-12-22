@@ -25,8 +25,8 @@ public partial class HypotheekgeverProjector
             return ApplyResults<Hypotheekgever>.Fail($"Hypotheekgever with id {id} already exists");
         }
 
-        return new Hypotheekgever { Id = id };
+        return new Hypotheekgever { Id = id, Voornaam = @event.Voornaam, Achternaam = @event.Achternaam };
     }
 }
 
-public record HypotheekgeverCreated(HypotheekgeverId Id);
+public record HypotheekgeverCreated(HypotheekgeverId Id, string? Voornaam = null, string? Achternaam = null);

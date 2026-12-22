@@ -22,6 +22,7 @@ public partial class DossierProjector
             Dossiernummer = @event.Dossiernummer,
             AangemaaktOp = @event.AangemaaktOp,
             RegiseurId = @event.MedewerkerId,
+            HypotheekgeverId = @event.HypotheekgeverId,
             Financieringen = []
         };
         return newDossier;
@@ -59,7 +60,7 @@ public partial class DossierProjector
     }
 }
 
-public record DossierCreated(MedewerkerId MedewerkerId, string Dossiernummer, DateTimeOffset AangemaaktOp);
+public record DossierCreated(MedewerkerId MedewerkerId, string Dossiernummer, DateTimeOffset AangemaaktOp, HypotheekgeverId HypotheekgeverId = default);
 public record WijzigRegiseur(MedewerkerId MedewerkerId);
 public record OfferteAangevraagd(MedewerkerId MedewerkerId);
 public record FinancieringToegevoegd(FinancieringId FinancieringId);

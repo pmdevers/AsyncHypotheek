@@ -44,7 +44,7 @@ flowchart LR
         HStore["Hypotheekgever aggregate store"]
         HRepo["Hypotheekgever repository lookup"]
 
-        HCreate -->|"HypotheekgeverCreated"| HEvents
+        HCreate -->|"HypotheekgeverCreated (Voornaam, Achternaam)"| HEvents
         HProjector --> HEvents
         HProjector -->|"state"| HState
         HProjector -->|"error"| HErrors
@@ -94,7 +94,7 @@ flowchart LR
         DRepo["Dossier repository lookup"]
 
         DCreate --> DNummer
-        DCreate -->|"DossierCreated (Dossiernummer, AangemaaktOp)"| DEvents
+        DCreate -->|"DossierCreated (Dossiernummer, AangemaaktOp, HypotheekgeverId)"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
         DAddFin --> FRepo
         DAddFin -->|"FinancieringToegevoegd"| DEvents
@@ -157,7 +157,8 @@ flowchart LR
 - Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and
   their registered consumers publish state updates to the corresponding realtime
   SSE endpoints.
-- `CreateDossier` draws the Dossiernummer (`{jaar}-{volgnummer:D6}`, Europe/Amsterdam year via `TimeProvider`) from an atomic per-year counter and sets `AangemaaktOp`; `DossierProjector` only copies both. Counter gaps are possible.
+- `CreateDossier` draws the Dossiernummer (`{jaar}-{volgnummer:D6}`, Europe/Amsterdam year via `TimeProvider`) from an atomic per-year counter and sets `AangemaaktOp`; `DossierProjector` only copies both. The request carries the `HypotheekgeverId`, which the projector copies onto the Dossier state (`dossiers` topic). Counter gaps are possible.
+- `POST /api/hypotheekgevers/` takes `Voornaam`/`Achternaam`; they travel in `HypotheekgeverCreated` and the `hypotheekgevers` state topic (additive: nullable, so older events/state still deserialize).
 - No consumers are registered for `medewerker-errors`, `document-errors`,
   `dossier-errors`, or `aanvragen`.
 - Document upload antiforgery validation is disabled in development and testing.

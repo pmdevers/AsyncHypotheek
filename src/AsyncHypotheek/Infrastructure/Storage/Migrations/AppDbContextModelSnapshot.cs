@@ -106,9 +106,15 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Achternaam")
+                        .HasColumnType("text");
+
                     b.Property<long?>("KafkaOffset")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
+
+                    b.Property<string>("Voornaam")
+                        .HasColumnType("text");
 
                     b.HasKey("Id");
 
