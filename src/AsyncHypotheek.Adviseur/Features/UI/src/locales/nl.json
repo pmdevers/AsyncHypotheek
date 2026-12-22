@@ -17,6 +17,30 @@
     "wachtwoordenVerschillen": "De wachtwoorden komen niet overeen.",
     "wachtwoordIngesteld": "Uw wachtwoord is ingesteld. U kunt nu inloggen."
   },
+  "dossiers": {
+    "titel": "Dossiers",
+    "zoeken": "Zoeken",
+    "zoekPlaceholder": "Naam of Dossiernummer",
+    "statusFilter": "Status",
+    "alleStatussen": "Alle statussen",
+    "geenDossiers": "Er zijn nog geen Dossiers.",
+    "geenResultaten": "Geen Dossiers gevonden voor deze zoekopdracht.",
+    "pagina": "Pagina {pagina} van {totaal}",
+    "vorige": "Vorige",
+    "volgende": "Volgende",
+    "kolommen": {
+      "dossiernummer": "Dossiernummer",
+      "hypotheekgever": "Hypotheekgever",
+      "regiseur": "Regiseur",
+      "financieringen": "Financieringen",
+      "aangemaakt": "Aangemaakt",
+      "status": "Status"
+    },
+    "status": {
+      "Open": "Open",
+      "OfferteAangevraagd": "Offerte aangevraagd"
+    }
+  },
   "status": {
     "laden": "Laden…",
     "leeg": "Geen resultaten.",
@@ -34,6 +58,10 @@
     "uitnodiging_ongeldig": "De uitnodiging is ongeldig of verlopen.",
     "wachtwoord_ongeldig": "Het wachtwoord voldoet niet aan de eisen (te kort).",
     "antiforgery_ongeldig": "De aanvraag kon niet worden geverifieerd, probeer het opnieuw.",
+    "ongeldige_status": "Ongeldige statusfilter.",
+    "ongeldige_sortering": "Ongeldige sortering.",
+    "ongeldige_paginering": "Ongeldige pagina.",
+    "dossier_niet_gevonden": "Dossier niet gevonden.",
     "onbekend": "Er ging iets mis, probeer het later opnieuw."
   }
 }
