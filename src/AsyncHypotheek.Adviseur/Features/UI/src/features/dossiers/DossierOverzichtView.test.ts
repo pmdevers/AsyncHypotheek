@@ -3,11 +3,23 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { h } from "vue"
 import { createMemoryHistory, createRouter, RouterView } from "vue-router"
 import { apiKey } from "@/features/auth/useApi"
+import { sessionKey } from "@/features/auth/useSession"
+import { eventSourceKey } from "./useDossierStream"
+import { FakeEventSource, fakeEventSourceFactory } from "@/test/support/fakeEventSource"
+import { aFakeSession } from "@/test/support/fakeSession"
 import { createApiClient } from "@/lib/api"
 import { routes } from "@/router"
 import { aDossier, aDossierPagina } from "@/test/support/builders"
 import { apiFout, createFakeFetch, json } from "@/test/support/fakeFetch"
 import { createTestI18n } from "@/test/support/i18n"
+
+function providers(api: ReturnType<typeof createApiClient>) {
+  return {
+    [apiKey as symbol]: api,
+    [sessionKey as symbol]: aFakeSession(),
+    [eventSourceKey as symbol]: fakeEventSourceFactory,
+  }
+}
 
 async function opzet(pad = "/dossiers") {
   const fake = createFakeFetch()
@@ -19,7 +31,7 @@ async function opzet(pad = "/dossiers") {
 
 async function toon(o: Awaited<ReturnType<typeof opzet>>) {
   const wrapper = mount({ render: () => h(RouterView) }, {
-    global: { plugins: [o.router, createTestI18n()], provide: { [apiKey as symbol]: o.api } },
+    global: { plugins: [o.router, createTestI18n()], provide: providers(o.api) },
   })
   await flushPromises()
   return wrapper
@@ -28,7 +40,10 @@ async function toon(o: Awaited<ReturnType<typeof opzet>>) {
 const lijst = (url: string) => url.startsWith("/api/dossiers?")
 
 describe("DossierOverzichtView", () => {
-  beforeEach(() => vi.useFakeTimers())
+  beforeEach(() => {
+    vi.useFakeTimers()
+    FakeEventSource.reset()
+  })
   afterEach(() => vi.useRealTimers())
 
   it("toont rijen met Dossiernummer, datum en statusbadge", async () => {
@@ -57,7 +72,7 @@ describe("DossierOverzichtView", () => {
     const o = await opzet()
     o.fake.on("GET", "/api/dossiers?sorteer=achternaam&pagina=1&grootte=25", () => new Promise<Response>(() => {}))
     const wrapper = mount({ render: () => h(RouterView) }, {
-      global: { plugins: [o.router, createTestI18n()], provide: { [apiKey as symbol]: o.api } },
+      global: { plugins: [o.router, createTestI18n()], provide: providers(o.api) },
     })
     await flushPromises()
     expect(wrapper.findAll("[data-testid=skeleton-rij]")).toHaveLength(5)

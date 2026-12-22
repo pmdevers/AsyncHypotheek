@@ -1,5 +1,7 @@
 {
-  "app": { "naam": "AsyncHypotheek Adviseur" },
+  "app": {
+    "naam": "AsyncHypotheek Adviseur"
+  },
   "navigatie": {
     "dossiers": "Dossiers",
     "gebruikersmenu": "Gebruikersmenu",
@@ -39,6 +41,16 @@
     "status": {
       "Open": "Open",
       "OfferteAangevraagd": "Offerte aangevraagd"
+    },
+    "wijzigingen": "Er zijn wijzigingen die niet in deze weergave passen.",
+    "vernieuw": "Vernieuwen",
+    "detail": {
+      "titel": "Dossier {nummer}",
+      "beschrijving": "Details van het Dossier",
+      "laden": "Dossier laden…",
+      "nietGevonden": "Dit Dossier bestaat niet of is niet voor u beschikbaar.",
+      "verwijderd": "Dit Dossier is niet langer aan u toegewezen en staat niet meer in uw lijst.",
+      "sluiten": "Sluiten"
     }
   },
   "status": {
@@ -63,5 +75,11 @@
     "ongeldige_paginering": "Ongeldige pagina.",
     "dossier_niet_gevonden": "Dossier niet gevonden.",
     "onbekend": "Er ging iets mis, probeer het later opnieuw."
+  },
+  "verbinding": {
+    "live": "Live",
+    "opnieuwVerbinden": "Verbinding verbroken, opnieuw verbinden…",
+    "verbroken": "Verbinding verbroken. Wijzigingen worden niet meer live getoond.",
+    "maakOpnieuw": "Opnieuw verbinden"
   }
 }

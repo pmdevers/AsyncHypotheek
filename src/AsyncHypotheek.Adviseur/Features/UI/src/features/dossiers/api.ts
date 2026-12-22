@@ -1,5 +1,5 @@
 import type { ApiClient } from "@/lib/api"
-import { standaardGrootte, type DossierPagina, type DossierZoekopdracht } from "./types"
+import { standaardGrootte, type DossierDetail, type DossierPagina, type DossierZoekopdracht } from "./types"
 
 export const dossiersPath = "/api/dossiers"
 
@@ -16,3 +16,9 @@ export function dossiersUrl(zoekopdracht: DossierZoekopdracht, grootte = standaa
 export function haalDossiers(api: ApiClient, zoekopdracht: DossierZoekopdracht, signal?: AbortSignal) {
   return api.get<DossierPagina>(dossiersUrl(zoekopdracht), { signal })
 }
+
+export function haalDossier(api: ApiClient, dossierId: string, signal?: AbortSignal) {
+  return api.get<DossierDetail>(`${dossiersPath}/${encodeURIComponent(dossierId)}`, { signal })
+}
+
+export const dossierStreamPath = `${dossiersPath}/stream`

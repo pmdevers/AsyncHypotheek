@@ -6,11 +6,13 @@ import { routes } from "@/router"
 import { apiKey } from "@/features/auth/useApi"
 import { createSession, sessionKey } from "@/features/auth/useSession"
 import { createApiClient } from "@/lib/api"
+import { eventSourceKey } from "@/features/dossiers/useDossierStream"
+import { fakeEventSourceFactory } from "@/test/support/fakeEventSource"
 import { createTestI18n } from "@/test/support/i18n"
 
 const api = createApiClient({ fetch: (async () => new Response(null, { status: 401 })) as typeof fetch })
 const session = createSession({ api, naarLogin: () => {} })
-const provide = { [apiKey as symbol]: api, [sessionKey as symbol]: session }
+const provide = { [apiKey as symbol]: api, [sessionKey as symbol]: session, [eventSourceKey as symbol]: fakeEventSourceFactory }
 
 describe("App", () => {
   it("toont de topbalk met productnaam op een gewone route", async () => {
