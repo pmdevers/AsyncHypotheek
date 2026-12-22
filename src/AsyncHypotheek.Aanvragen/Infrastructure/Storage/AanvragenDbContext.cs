@@ -16,9 +16,12 @@ public sealed class AanvragenDbContext(DbContextOptions<AanvragenDbContext> opti
         modelBuilder.HasSequence<long>("dossiernummer");
         modelBuilder.Entity<Dossier>().HasIndex(x => x.Dossiernummer).IsUnique();
         modelBuilder.Entity<Persoon>().HasKey(x => new { x.Soort, x.Id });
+        modelBuilder.Entity<OutboxBericht>().Property(x => x.VastgelegdOp).HasDefaultValueSql("CURRENT_TIMESTAMP");
         modelBuilder.Entity<OutboxBericht>().HasIndex(x => x.Id).HasFilter("\"AfgeleverdOp\" IS NULL");
         modelBuilder.Entity<OutboxBericht>().HasIndex(x => new { x.Topic, x.Sleutel }).IsUnique()
             .HasFilter($"\"Topic\" = '{AanvraagTopics.Aanvragen}'");
+        modelBuilder.Entity<OutboxBericht>().HasIndex(x => x.Sleutel).IsUnique()
+            .HasFilter($"\"Topic\" = '{AanvraagTopics.Uitkomsten}' AND \"AfgeleverdOp\" IS NULL");
     }
 }
 
@@ -41,6 +44,9 @@ internal sealed class Dossier
 internal sealed class VerwerktVerzoek
 {
     public Guid Id { get; init; }
+    public Guid ActorId { get; init; }
+    public required byte[] Vingerafdruk { get; init; }
+    public required string UitkomstJson { get; init; }
 }
 
 internal enum Persoonsoort { Medewerker = 1, Hypotheekgever }
@@ -73,5 +79,6 @@ internal sealed class OutboxBericht
     public required string Topic { get; init; }
     public Guid Sleutel { get; init; }
     public required string WaardeJson { get; init; }
+    public DateTimeOffset VastgelegdOp { get; init; }
     public DateTimeOffset? AfgeleverdOp { get; set; }
 }

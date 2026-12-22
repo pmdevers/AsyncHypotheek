@@ -1,6 +1,7 @@
 using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Features.Channels;
 using AsyncHypotheek.FinancielePositie.Features.Financieringen;
+using AsyncHypotheek.FinancielePositie.Infrastructure.Storage;
 using Confluent.Kafka;
 using MinimalKafka;
 using MinimalKafka.Serialization;
@@ -18,7 +19,12 @@ public static class ServiceConfigs
             builder.Services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
             builder.Services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
             if (aanvragenEnabled)
+            {
                 builder.AddFinancieringen();
+                builder.Services.AddHealthChecks()
+                    .AddCheck<FinancielePositieDatabaseHealthCheck>("financielepositiedb",
+                        tags: ["ready"], timeout: TimeSpan.FromSeconds(5));
+            }
 
             builder.Services.Configure<KafkaOptions>(options =>
             {

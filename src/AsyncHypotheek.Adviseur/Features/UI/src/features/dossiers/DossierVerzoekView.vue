@@ -73,6 +73,10 @@ watch([verzoekId, versie], ([id], _, onCleanup) => {
     <Button v-if="status === 'onbekend' || status === 'fout'" class="self-start" variant="outline" @click="versie++">
       {{ t("status.opnieuw") }}
     </Button>
+    <RouterLink v-if="uitkomst?.geslaagd && uitkomst.financieringId && uitkomst.code !== 'offerte-aangevraagd'"
+      class="self-start underline" :to="{ name: 'dossier', params: { id: uitkomst.dossierId } }">
+      {{ t("dossierVerzoek.naarDossier") }}
+    </RouterLink>
     <RouterLink class="self-start underline" :to="{ name: 'dossiers' }">
       {{ t("dossierVerzoek.terug") }}
     </RouterLink>

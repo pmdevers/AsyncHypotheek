@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using MinimalKafka;
 using MinimalKafka.Attributes;
@@ -16,8 +17,10 @@ public static class Feature
         {
             services.AddScoped<DossierReadModel>();
             services.AddScoped<DossierQueries>();
+            services.AddSingleton<DossierFinancieringen>();
             services.AddScoped<DossierVerzoeken>();
             services.AddScoped<DossierUitkomsten>();
+            services.AddSingleton<AanvraagBerichtAuthenticatie>();
             services.AddSingleton<DossierPublisher>();
             return services;
         }
@@ -28,7 +31,11 @@ public static class Feature
         /// <summary>Registers the state-topic consumers and the <c>/api/dossiers</c> routes on the authenticated <c>/api</c> group.</summary>
         public WebApplication MapDossiers(RouteGroupBuilder api)
         {
-            app.MapTopic(DossiersTopic, ConsumeDossier);
+            var aanvragen = app.Configuration.GetValue<bool>(DossierVerzoeken.EnabledKey);
+            if (aanvragen)
+                app.MapTopic(DossiersTopic, ConsumeAuthentiekDossier);
+            else
+                app.MapTopic(DossiersTopic, ConsumeDossier);
             app.MapTopic(MedewerkersTopic, ConsumeMedewerker);
             app.MapTopic(HypotheekgeversTopic, ConsumeHypotheekgever);
 
@@ -36,8 +43,10 @@ public static class Feature
             group.MapGet(ListDossiers.Route, ListDossiers.HandleAsync);
             group.MapGet(StreamDossiers.Route, StreamDossiers.HandleAsync);
             group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
-            if (app.Configuration.GetValue<bool>(DossierVerzoeken.EnabledKey))
+            if (aanvragen)
             {
+                app.Services.GetRequiredService<AanvraagBerichtAuthenticatie>()
+                    .VereisSleutel(AanvraagBerichtAuthenticatie.PortalKey);
                 group.MapPost(CreateDossier.Route, DossierVerzoeken.Aanmaken);
                 group.MapPost(ReassignDossier.Route, DossierVerzoeken.RegisseurWijzigen);
                 group.MapPost(DossierVerzoeken.KoppelRoute, DossierVerzoeken.FinancieringKoppelen);
@@ -45,7 +54,7 @@ public static class Feature
                 group.MapPost(DossierVerzoeken.VoorbereidRoute, DossierVerzoeken.FinancieringVoorbereiden);
                 group.MapGet(DossierVerzoeken.BeschikbaarRoute, () => TypedResults.Ok(new { enabled = true }));
                 group.MapGet(DossierUitkomsten.Route, DossierUitkomsten.GetAsync);
-                app.MapTopic(AanvraagTopics.Uitkomsten, DossierUitkomsten.Consume);
+                app.MapTopic(AanvraagTopics.Uitkomsten, DossierUitkomsten.ConsumeAuthentiek);
             }
             else
             {
@@ -61,6 +70,24 @@ public static class Feature
         [FromValue] DossierState state,
         CancellationToken cancellationToken)
         => readModel.UpsertDossierAsync(state, cancellationToken);
+
+    private static Task ConsumeAuthentiekDossier(KafkaContext bericht)
+    {
+        var services = bericht.RequestServices;
+        if (!services.GetRequiredService<AanvraagBerichtAuthenticatie>().IsAuthentiek(bericht))
+            return Task.CompletedTask;
+        try
+        {
+            var state = JsonSerializer.Deserialize<DossierState>(bericht.Value!);
+            return state is not null && state.Id == JsonSerializer.Deserialize<Guid>(bericht.Key!)
+                ? ConsumeDossier(services.GetRequiredService<DossierReadModel>(), state, bericht.CancellationToken)
+                : Task.CompletedTask;
+        }
+        catch (JsonException)
+        {
+            return Task.CompletedTask;
+        }
+    }
 
     public static Task ConsumeMedewerker(
         [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,

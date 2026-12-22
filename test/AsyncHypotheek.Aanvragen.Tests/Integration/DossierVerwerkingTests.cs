@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using AsyncHypotheek.Aanvragen.Features.Dossiers;
 using AsyncHypotheek.Aanvragen.Infrastructure.Kafka;
@@ -5,6 +6,7 @@ using AsyncHypotheek.Aanvragen.Infrastructure.Storage;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using MinimalKafka;
 using MinimalKafka.Producing;
 using Npgsql;
@@ -14,6 +16,39 @@ namespace AsyncHypotheek.Aanvragen.Tests.Integration;
 [PostgresBeschikbaar]
 public class DossierVerwerkingTests
 {
+    [Test]
+    public async Task AlleenIdentiekeHerhalingHerpubliceertDeOorspronkelijkeUitkomst()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var ct = timeout.Token;
+        await using var scenario = await Scenario.StartAsync(ct);
+        var financiering = await scenario.KoppelNieuweFinancieringAsync(ct);
+        var verzoek = scenario.Verzoek(DossierActie.OfferteAanvragen, financiering);
+        await scenario.Verwerking.VerwerkAsync(verzoek, ct);
+        await scenario.PubliceerAllesAsync(ct);
+        var oorspronkelijk = scenario.Kafka.Berichten.Single(x => x.Topic == AanvraagTopics.Uitkomsten
+            && JsonSerializer.Deserialize<Guid>(x.Sleutel) == verzoek.VerzoekId);
+        var uitkomst = JsonSerializer.Deserialize<DossierUitkomst>(oorspronkelijk.Waarde)!;
+        await Assert.That(uitkomst.Geslaagd).IsTrue();
+        await Assert.That(uitkomst.ActorId).IsEqualTo(verzoek.ActorId);
+
+        // Discard the downstream delivery, as with a lost Redis projection.
+        // A fresh business decision would now reject the original actor.
+        scenario.Kafka.Berichten.Clear();
+        await scenario.Bronnen.VerwerkMedewerkerAsync(scenario.Regisseur, null, 0, 2, ct);
+        await scenario.Verwerking.VerwerkAsync(verzoek with { ActorId = Guid.NewGuid() }, ct);
+        await scenario.Verwerking.VerwerkAsync(verzoek with { DossierId = Guid.NewGuid() }, ct);
+        await scenario.Verwerking.VerwerkAsync(verzoek with { Actie = DossierActie.FinancieringKoppelen }, ct);
+        await scenario.Verwerking.VerwerkAsync(verzoek with { FinancieringId = Guid.NewGuid() }, ct);
+        await scenario.PubliceerAllesAsync(ct);
+        await Assert.That(scenario.Kafka.Berichten.Count).IsEqualTo(0);
+
+        await Task.WhenAll(scenario.Verwerking.VerwerkAsync(verzoek, ct), scenario.Verwerking.VerwerkAsync(verzoek, ct));
+        await scenario.PubliceerAllesAsync(ct);
+        await Assert.That(scenario.Kafka.Berichten.Count).IsEqualTo(1);
+        await Assert.That(scenario.Kafka.Berichten[0]).IsEqualTo(oorspronkelijk);
+    }
+
     [Test]
     public async Task GelijktijdigeIndieningEnVerlorenAckLeverenHetzelfdeBeeld()
     {
@@ -61,13 +96,18 @@ public class DossierVerwerkingTests
         await scenario.BevestigAsync(financiering, 2, beschikbaar: true, volledig: true, ct);
         var afgewezen = scenario.Verzoek(DossierActie.OfferteAanvragen, financiering);
         await scenario.Verwerking.VerwerkAsync(afgewezen, ct);
+        await scenario.PubliceerAllesAsync(ct);
+        var eersteUitkomst = scenario.Uitkomsten.Single(x => x.VerzoekId == afgewezen.VerzoekId);
+        await Assert.That(eersteUitkomst.Code).IsEqualTo("brongegevens-onvolledig");
+        await Assert.That(scenario.Kafka.Berichten.Count(x => x.Topic == AanvraagTopics.Aanvragen)).IsEqualTo(0);
+        scenario.Kafka.Berichten.Clear();
+
         await scenario.BevestigAsync(financiering, 4, beschikbaar: true, volledig: true, ct);
         await scenario.Verwerking.VerwerkAsync(afgewezen, ct);
         await scenario.PubliceerAllesAsync(ct);
 
         await Assert.That(scenario.Kafka.Berichten.Count(x => x.Topic == AanvraagTopics.Aanvragen)).IsEqualTo(0);
-        await Assert.That(scenario.Uitkomsten.Single(x => x.VerzoekId == afgewezen.VerzoekId).Code)
-            .IsEqualTo("brongegevens-onvolledig");
+        await Assert.That(scenario.Uitkomsten.Single()).IsEqualTo(eersteUitkomst);
 
         await scenario.Verwerking.VerwerkAsync(scenario.Verzoek(DossierActie.OfferteAanvragen, financiering), ct);
         await scenario.PubliceerAllesAsync(ct);
@@ -99,10 +139,31 @@ public class DossierVerwerkingTests
         await Assert.That(waarde.VerzoekId).IsEqualTo(bevoegd.VerzoekId);
         await Assert.That(JsonSerializer.Deserialize<Guid>(opdracht.Sleutel)).IsEqualTo(waarde.FinancieringId);
         await Assert.That(scenario.Uitkomsten.Single(x => x.VerzoekId == verzoek.VerzoekId).Geslaagd).IsFalse();
+
+        scenario.Kafka.Berichten.Clear();
+        var opzet = bevoegd.Opzet;
+        await scenario.Verwerking.VerwerkAsync(bevoegd with
+        {
+            Opzet = opzet with { Leningdelen = [opzet.Leningdelen[0] with { RentevasteperiodeInMaanden = 60 }] }
+        }, ct);
+        await scenario.PubliceerAllesAsync(ct);
+        await Assert.That(scenario.Kafka.Berichten.Count).IsEqualTo(0);
+
+        // Compare command data, not array references.
+        await scenario.Verwerking.VerwerkAsync(bevoegd with { Opzet = opzet with { Leningdelen = [.. opzet.Leningdelen] } }, ct);
+        await scenario.PubliceerAllesAsync(ct);
+        await Assert.That(scenario.Kafka.Berichten.Single().Topic).IsEqualTo(AanvraagTopics.Uitkomsten);
     }
 
     private sealed class Scenario(DbFactory factory) : IAsyncDisposable
     {
+        private readonly AanvraagBerichtAuthenticatie authenticatie = new(new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                [AanvraagBerichtAuthenticatie.PortalKey] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),
+                [AanvraagBerichtAuthenticatie.FinanceKey] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            }).Build());
+
         public Guid Dossier { get; } = Guid.NewGuid();
         public Guid Regisseur { get; } = Guid.NewGuid();
         public Guid Hypotheekgever { get; } = Guid.NewGuid();
@@ -154,7 +215,7 @@ public class DossierVerwerkingTests
 
         public async Task PubliceerAllesAsync(CancellationToken ct)
         {
-            var relay = new OutboxRelay(factory, Kafka, TimeProvider.System);
+            var relay = new OutboxRelay(factory, Kafka, TimeProvider.System, authenticatie);
             while (await relay.PubliceerVolgendeAsync(ct))
                 ct.ThrowIfCancellationRequested();
         }

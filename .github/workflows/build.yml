@@ -32,6 +32,7 @@ jobs:
       matrix:
         include:
           - { project: AsyncHypotheek, image: async-hypotheek }
+          - { project: AsyncHypotheek.Aanvragen, image: async-hypotheek-aanvragen }
           - { project: AsyncHypotheek.FinancielePositie, image: async-hypotheek-financiele-positie }
           - { project: AsyncHypotheek.Security, image: async-hypotheek-security }
           - { project: AsyncHypotheek.Acceptant, image: async-hypotheek-acceptant }

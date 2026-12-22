@@ -9,14 +9,19 @@ import { useApi } from "@/features/auth/useApi"
 import { foutSleutel } from "@/i18n"
 import { ApiError } from "@/lib/api"
 import { dossiersPath } from "./api"
+import FinancieringVoorbereiden from "./FinancieringVoorbereiden.vue"
+import type { Financieringsopzet } from "./financieringsopzet"
 import { maakVerzoeksleutel, type Ontvangst } from "./verzoeken"
 
-const props = defineProps<{ dossierId: string }>()
+const props = defineProps<{ dossierId: string; financieringIds?: string[]; aantalFinancieringen: number }>()
 const emit = defineEmits<{ verzoek: [id: string] }>()
 const { t } = useI18n()
 const api = useApi()
 const beschikbaar = ref(false)
 const financieringId = ref("")
+const gekozenId = ref("")
+const gekoppeld = computed(() => props.financieringIds ?? [])
+const kanIndienen = computed(() => gekoppeld.value.includes(gekozenId.value))
 const bezig = ref(false)
 const fout = ref<string | null>(null)
 const controller = new AbortController()
@@ -33,15 +38,14 @@ onMounted(async () => {
 })
 onUnmounted(() => controller.abort())
 
-async function verstuur(actie: "financieringen" | "offerte-aanvragen") {
-  if (!geldig.value || bezig.value) return
+async function verstuur(actie: string, gegevens: { financieringId: string } | { opzet: Financieringsopzet }) {
+  if (bezig.value) return
   fout.value = null
   bezig.value = true
-  const id = financieringId.value.trim().toLowerCase()
   try {
-    const invoer = `${props.dossierId}:${actie}:${id}`
+    const invoer = `${props.dossierId}:${actie}:${JSON.stringify(gegevens)}`
     const antwoord = await api.post<Ontvangst>(`${dossiersPath}/${encodeURIComponent(props.dossierId)}/${actie}`,
-      { financieringId: id }, verzoeksleutel.voor(invoer))
+      gegevens, verzoeksleutel.voor(invoer))
     verzoeksleutel.bevestig(invoer)
     if (antwoord.verzoekId) emit("verzoek", antwoord.verzoekId)
   } catch (error) {
@@ -54,17 +58,29 @@ async function verstuur(actie: "financieringen" | "offerte-aanvragen") {
 
 <template>
   <section v-if="beschikbaar" class="mt-4 flex flex-col gap-3">
+    <FinancieringVoorbereiden :bezig="bezig" @voorbereiden="opzet => verstuur('financieringen/voorbereiden', { opzet })" />
+
     <Label for="dossier-financiering">{{ t("dossierVerzoek.financieringId") }}</Label>
     <Input id="dossier-financiering" v-model="financieringId" :disabled="bezig" autocomplete="off" maxlength="36" />
     <p class="text-sm text-muted-foreground">{{ t("dossierVerzoek.financieringHulp") }}</p>
-    <div class="flex flex-wrap gap-2">
-      <Button variant="outline" :disabled="!geldig || bezig" @click="verstuur('financieringen')">
-        {{ t("dossierVerzoek.koppelen") }}
-      </Button>
-      <Button :disabled="!geldig || bezig" @click="verstuur('offerte-aanvragen')">
-        {{ t("dossierVerzoek.indienen") }}
-      </Button>
-    </div>
+    <Button class="self-start" variant="outline" :disabled="!geldig || bezig"
+      @click="verstuur('financieringen', { financieringId: financieringId.trim().toLowerCase() })">
+      {{ t("dossierVerzoek.koppelen") }}
+    </Button>
+
+    <Label for="gekoppelde-financiering">{{ t("dossierVerzoek.gekoppeld") }}</Label>
+    <select id="gekoppelde-financiering" v-model="gekozenId" :disabled="bezig || !gekoppeld.length"
+      class="border-input bg-background rounded-md border px-3 py-2 text-sm">
+      <option disabled value="">{{ t("dossierVerzoek.kiesFinanciering") }}</option>
+      <option v-for="id in gekoppeld" :key="id" :value="id">{{ id }}</option>
+    </select>
+    <p v-if="!gekoppeld.length" class="text-sm text-muted-foreground">
+      {{ t(aantalFinancieringen ? "dossierVerzoek.koppelingenOnbeschikbaar" : "dossierVerzoek.geenKoppelingen") }}
+    </p>
+    <Button class="self-start" :disabled="!kanIndienen || bezig"
+      @click="kanIndienen && verstuur('offerte-aanvragen', { financieringId: gekozenId })">
+      {{ t("dossierVerzoek.indienen") }}
+    </Button>
     <Alert v-if="fout" variant="destructive" role="alert">
       <AlertDescription>{{ t(fout) }}</AlertDescription>
     </Alert>

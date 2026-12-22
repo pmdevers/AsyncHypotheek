@@ -3,6 +3,9 @@ using AsyncHypotheek.Adviseur.Features.Dossiers;
 using AsyncHypotheek.Adviseur.Infrastructure.Storage;
 using AsyncHypotheek.Features.Channels;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -28,20 +31,24 @@ public sealed class DossierHarness : IDisposable
     public FakeRegiseurContext Regiseur { get; }
     public AdviseurDbContext Db { get; }
     public DossierReadModel Writer { get; }
+    public DossierFinancieringen Financieringen { get; }
     public InMemoryEventTransport Transport { get; } = new();
     public EventChannel<DossierWijziging> Channel { get; }
 
-    public DossierHarness()
+    public DossierHarness(bool aanvragen = false)
     {
         Regiseur = new FakeRegiseurContext(Me);
         Db = new AdviseurDbContext(_options);
         Channel = new EventChannel<DossierWijziging>(Transport, Options.Create(new EventChannelOptions()));
-        Writer = new DossierReadModel(Db, new DossierPublisher(Channel, NullLogger<DossierPublisher>.Instance), NullLogger<DossierReadModel>.Instance);
+        var config = new ConfigurationManager { [DossierVerzoeken.EnabledKey] = aanvragen.ToString() };
+        Financieringen = new DossierFinancieringen(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), config);
+        Writer = new DossierReadModel(Db, new DossierPublisher(Channel, NullLogger<DossierPublisher>.Instance),
+            Financieringen, NullLogger<DossierReadModel>.Instance);
     }
 
     /// <summary>A fresh context (own change tracker), like a separate request, over the same data.</summary>
     public DossierQueries QueriesAs(Guid medewerkerId)
-        => new(new AdviseurDbContext(_options), new FakeRegiseurContext(medewerkerId));
+        => new(new AdviseurDbContext(_options), new FakeRegiseurContext(medewerkerId), Financieringen);
 
     public DossierQueries Queries => QueriesAs(Me);
 

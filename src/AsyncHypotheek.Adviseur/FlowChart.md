@@ -15,11 +15,11 @@ flowchart LR
     Api --> PostD["POST /api/dossiers"] & PostR["POST /api/dossiers/{id}/regiseur"] & PostH["POST /api/hypotheekgevers"] & ListH["GET /api/hypotheekgevers?zoek"] & ListM["GET /api/medewerkers?zoek"]
     DEv@{ shape: h-cyl, label: "dossier-events" }
     HEv@{ shape: h-cyl, label: "hypotheekgever-events" }
-    PostD -->|"legacy: DossierCreated, key DossierId"| DEv
-    PostR -->|"legacy: WijzigRegiseur, key DossierId"| DEv
-    PostR -.->|"own Dossier (RegiseurId = sub) and target exists"| Pg
+    PostD -->|"legacy only: DossierCreated, key DossierId"| DEv
+    PostR -->|"legacy only: WijzigRegiseur, key DossierId"| DEv
+    PostR -.->|"legacy only: own Dossier (RegiseurId = sub) and target exists"| Pg
     PostH -->|"HypotheekgeverCreated, key HypotheekgeverId"| HEv
-    PostD -.->|"exists check: Regiseur, Hypotheekgever"| Pg
+    PostD -.->|"legacy only: Regiseur and Hypotheekgever exist"| Pg
     subgraph Aanvragen["Greenfield only: Aanvragen:Enabled"]
         Koppel["POST /api/dossiers/{id}/financieringen"]
         Offerte["POST /api/dossiers/{id}/offerte-aanvragen"]
@@ -32,9 +32,12 @@ flowchart LR
         Projectie["DossierUitkomsten consumer"]
         UitkomstStore[("Redis outcome projection")]
         Koppel & Offerte & Voorbereid --> Verstuur
+        Verstuur -->|"with Idempotency-Key: lookup by requester and derived VerzoekId"| UitkomstStore
         Verstuur -->|"DossierVerzoek, key DossierId; ack before 202"| Verzoeken
         Uitkomsten -->|"DossierUitkomst, key VerzoekId"| Projectie --> UitkomstStore
-        Resultaat -->|"ActorId = sub and VerzoekId"| UitkomstStore
+        Resultaat -->|"lookup by verified requester (sub) and VerzoekId"| UitkomstStore
+        UitkomstStore -->|"outcome or cache miss"| Resultaat
+        Gekoppeld[("Redis linked financing IDs")]
     end
     PostD & PostR -->|"greenfield"| Verstuur
     Api --> Beschikbaar & Koppel & Offerte & Voorbereid & Resultaat
@@ -44,6 +47,8 @@ flowchart LR
     Medewerkers@{ shape: h-cyl, label: "medewerkers" }
     Hypotheekgevers@{ shape: h-cyl, label: "hypotheekgevers" }
     Dossiers & Medewerkers & Hypotheekgevers --> Topics["Dossier read-model consumers"]
+    Topics -->|"greenfield dossier state only: replace linked IDs before SQL write"| Gekoppeld
+    GetD -->|"greenfield only, after scoped SQL lookup: read by DossierId"| Gekoppeld
     Topics -->|"after commit: publish (new Regiseur; old Regiseur too on handover)"| Redis["Redis pub/sub EventChannel&lt;DossierWijziging&gt;"]
     Redis -->|"filter RegiseurId = sub; heartbeat 20 s; end at JWT exp"| Stream
     Topics -->|"upsert by id"| Pg
@@ -82,13 +87,21 @@ flowchart LR
   gives 400 `ongeldige_status` / `ongeldige_sortering` / `ongeldige_paginering`.
 - Hypotheekgever names (`Voornaam`/`Achternaam`) and `HypotheekgeverId` on the Dossier state are now produced by the
   main API (#31) and read by the local state contracts.
-- Greenfield mode (`Aanvragen:Enabled=true` at startup) replaces only the two legacy dossier POST handlers
-  and adds the financing and offer POSTs shown above. Dossier GET, SSE and the `dossiers` wire shape are unchanged.
+- Greenfield mode (`Aanvragen:Enabled=true` at startup) replaces the two legacy dossier POST handlers
+  and adds the financing and offer POSTs shown above. Only the authorized detail GET adds
+  `financieringIds`; list items, SSE and the `dossiers` state wire shape are unchanged.
+  - Detail first checks dossier ownership in Postgres, then reads the linked IDs from Redis.
+    A missing snapshot, mismatched Regiseur or mismatched count does not supply any IDs. The drawer
+    reloads the detail on dossier SSE updates and submits an offer with a selected linked ID.
+    The snapshot is rebuildable: after Redis loss, stop Adviseur replicas and replay the retained
+    `dossiers` snapshots for the Adviseur consumer group before relying on the list again.
+    No schema change or historical migration is needed.
   - Create still takes `{regiseurId, hypotheekgeverId}`; handover takes `{regiseurId}`. Linking and requesting
     an offer both take `{financieringId}`. The technical preparation POST takes
     `{opzet: {totaalTeFinancieren, leningdelen}}`; the financing ID is derived from the server-namespaced
-    request ID and returned in the successful outcome. Preparation queues a request for confirmation; it does not confirm or link
-    the financing itself.
+    request ID and returned in the successful outcome. The drawer can submit multiple Leningdelen
+    using this route and opens the existing outcome view. Preparation queues a request for confirmation;
+    it does not confirm or link the financing itself.
   - The portal validates input shape only. Aanvragen owns dossier access, source availability and the business
     decision. A broker-confirmed 202 (producer `acks=all`, idempotence enabled) is **not** business success.
     `Location` remains `/api/dossiers/{id}`; the response carries `{dossierId, verzoekId}` plus `regiseurId`
@@ -108,10 +121,10 @@ flowchart LR
     recovery keep the full outcome history in Kafka, e.g. a compact-only topic keyed by `VerzoekId`.
     No new Adviseur migration is needed. The topics and downstream writers must be provisioned separately.
 - Legacy dossier writes (`Aanvragen:Enabled=false`, the default; the main API is not called, ADR 0001):
-  - `POST /api/dossiers` body `{regiseurId, hypotheekgeverId}` produces `DossierCreated(RegiseurId, AangemaaktOp, HypotheekgeverId)`
+  - Legacy `POST /api/dossiers` body `{regiseurId, hypotheekgeverId}` produces `DossierCreated(RegiseurId, AangemaaktOp, HypotheekgeverId)`
     (locally redeclared, PascalCase JSON, ids as GUID strings) to `dossier-events`, key = new `DossierId`, and answers
-    202 `{dossierId}` with `Location /api/dossiers/{id}`. `AangemaaktOp` is `TimeProvider` now in Europe/Amsterdam (UTC if the
-    zone is missing). No Dossiernummer: the main API projector assigns it. The Regiseur may be any Medewerker present in
+    202 `{dossierId}` with `Location /api/dossiers/{id}`. `AangemaaktOp` is `TimeProvider.GetUtcNow()`.
+    No Dossiernummer: the main API projector assigns it. The Regiseur may be any Medewerker present in
     `medewerker_namen`, the Hypotheekgever must be in `hypotheekgever_namen`; otherwise 400 `regiseur_onbekend` /
     `hypotheekgever_onbekend`, missing/empty ids 400 `ongeldige_invoer`. Produce is at-least-once; there is no idempotency key
     (a client retry creates a second Dossier). The row appears in the read model asynchronously (UI polls `GET /api/dossiers/{id}`).

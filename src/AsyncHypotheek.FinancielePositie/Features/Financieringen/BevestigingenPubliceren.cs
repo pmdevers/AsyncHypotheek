@@ -3,13 +3,14 @@ using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 using MinimalKafka.Producing;
-using MinimalKafka.Serialization;
 using Npgsql;
+using System.Text.Json;
 
 namespace AsyncHypotheek.FinancielePositie.Features.Financieringen;
 
 internal sealed class BevestigingenPubliceren(
-    IServiceScopeFactory scopeFactory, IKafkaProducer producer, ILogger<BevestigingenPubliceren> logger)
+    IServiceScopeFactory scopeFactory, IKafkaProducer producer, ILogger<BevestigingenPubliceren> logger,
+    AanvraagBerichtAuthenticatie authenticatie)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -51,8 +52,11 @@ internal sealed class BevestigingenPubliceren(
             return false;
 
         var binding = pending[0];
-        var result = await producer.ProduceAsync(AanvraagTopics.Financieringsbeelden, binding.FinancieringId,
-            binding.MaakBevestiging(), format: MessageFormats.Json, cancellationToken: cancellationToken);
+        var sleutel = JsonSerializer.Serialize(binding.FinancieringId);
+        var waarde = JsonSerializer.Serialize(binding.MaakBevestiging());
+        var headers = authenticatie.Onderteken(AanvraagTopics.Financieringsbeelden, sleutel, waarde);
+        var result = await producer.ProduceAsync(AanvraagTopics.Financieringsbeelden, sleutel,
+            waarde, headers, cancellationToken: cancellationToken);
         if (result.Status != PersistenceStatus.Persisted)
         {
             logger.LogWarning("Kafka heeft de financieringsbevestiging niet bevestigd; opnieuw proberen.");

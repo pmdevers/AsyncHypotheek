@@ -30,12 +30,12 @@ topics=(
   "leningdeel-events"
   "leningdeel-errors"
   "leningdelen"
-  "dossier-verzoeken"
-  "dossier-uitkomsten"
-  "dossier-aanvragen"
-  "dossier-financieringsverzoeken"
-  "dossier-financieringsbeelden"
 )
+
+if [[ "${AANVRAGEN_ENABLED:-false}" == "true" ]]; then
+  topics+=("dossier-verzoeken" "dossier-uitkomsten" "dossier-aanvragen" \
+    "dossier-financieringsverzoeken" "dossier-financieringsbeelden")
+fi
 
 for topic in "${topics[@]}"; do
   # dossier-events: fixed 6 partitions (Dossiernummer embeds partition and offset; never change).

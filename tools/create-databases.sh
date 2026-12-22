@@ -22,8 +22,11 @@ databases=(
     AsyncHypotheekFinancieringsOpzet
     AsyncHypotheekAdviseur
     AsyncHypotheekDeveloper
-    AsyncHypotheekAanvragen
 )
+
+if [[ "${AANVRAGEN_ENABLED:-false}" == "true" ]]; then
+    databases+=(AsyncHypotheekAanvragen AsyncHypotheekFinancielePositie)
+fi
 
 for db in "${databases[@]}"; do
   echo "Creating database: $db"

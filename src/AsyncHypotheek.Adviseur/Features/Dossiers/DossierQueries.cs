@@ -17,7 +17,7 @@ public sealed record DossierPagina(IReadOnlyList<DossierOverzicht> Items, int Pa
 /// (<see cref="IRegiseurContext"/>, i.e. the JWT <c>sub</c>); the scope is not a parameter and
 /// cannot be bypassed through this type. A Dossier of another Regiseur is indistinguishable from an unknown one.
 /// </summary>
-public sealed class DossierQueries(AdviseurDbContext db, IRegiseurContext regiseur)
+public sealed class DossierQueries(AdviseurDbContext db, IRegiseurContext regiseur, DossierFinancieringen financieringen)
 {
     public const int StandaardGrootte = 25;
     public const int MaxGrootte = 100;
@@ -26,6 +26,15 @@ public sealed class DossierQueries(AdviseurDbContext db, IRegiseurContext regise
 
     public Task<DossierOverzicht?> FindAsync(Guid id, CancellationToken cancellationToken)
         => Scoped.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    public async Task<GetDossier.Response?> FindDetailAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var row = await FindAsync(id, cancellationToken);
+        return row is null ? null : GetDossier.Response.From(row) with
+        {
+            FinancieringIds = await financieringen.LeesAsync(row, cancellationToken),
+        };
+    }
 
     public async Task<DossierPagina> ListAsync(
         string? zoek, DossierSortering sortering, DossierStatus? status, int pagina, int grootte,

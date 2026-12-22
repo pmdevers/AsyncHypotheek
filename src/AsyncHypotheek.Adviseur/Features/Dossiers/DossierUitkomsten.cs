@@ -3,6 +3,7 @@ using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Distributed;
+using MinimalKafka;
 
 namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 
@@ -17,6 +18,22 @@ public sealed class DossierUitkomsten(IDistributedCache cache)
         http.Response.Headers.CacheControl = "no-store";
         var uitkomst = await uitkomsten.VindAsync(regiseur.MedewerkerId, verzoekId, cancellationToken);
         return uitkomst is null ? TypedResults.NotFound() : TypedResults.Ok(uitkomst);
+    }
+
+    public static Task ConsumeAuthentiek(KafkaContext bericht)
+    {
+        if (!bericht.RequestServices.GetRequiredService<AanvraagBerichtAuthenticatie>().IsAuthentiek(bericht))
+            return Task.CompletedTask;
+        try
+        {
+            return Consume(bericht.RequestServices.GetRequiredService<DossierUitkomsten>(),
+                JsonSerializer.Deserialize<Guid>(bericht.Key!), JsonSerializer.Deserialize<DossierUitkomst>(bericht.Value!),
+                bericht.CancellationToken);
+        }
+        catch (JsonException)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     public static Task Consume(

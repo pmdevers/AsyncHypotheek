@@ -34,9 +34,10 @@ export interface DossierZoekopdracht {
 
 export const standaardGrootte = 25
 
-/** Matches GetDossier.Response: the row plus the Hypotheekgever id. */
+/** Matches GetDossier.Response. Linked IDs are present only on greenfield HTTP detail. */
 export interface DossierDetail extends DossierRij {
   hypotheekgeverId: string | null
+  financieringIds?: string[]
 }
 
 export type DossierWijzigingType = "bijgewerkt" | "verwijderd"

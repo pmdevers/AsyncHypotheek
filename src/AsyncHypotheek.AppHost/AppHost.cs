@@ -44,9 +44,10 @@ string[] topics =
     "hypotheekgever-events", "hypotheekgever-errors", "hypotheekgevers",
     "financiering-events", "financiering-errors", "financiering",
     "leningdeel-events", "leningdeel-errors", "leningdelen",
-    AanvraagTopics.Verzoeken, AanvraagTopics.Uitkomsten, AanvraagTopics.Aanvragen,
-    AanvraagTopics.Financieringsverzoeken, AanvraagTopics.Financieringsbeelden,
 ];
+if (aanvragenEnabled)
+    topics = [.. topics, AanvraagTopics.Verzoeken, AanvraagTopics.Uitkomsten, AanvraagTopics.Aanvragen,
+        AanvraagTopics.Financieringsverzoeken, AanvraagTopics.Financieringsbeelden];
 
 // dossier-events has a fixed partition count: the Dossiernummer embeds partition and offset,
 // so the count must not change (see issue #33).
@@ -126,20 +127,27 @@ var financielePositie = builder.AddDotnetProject("financiele-positie", "../Async
 
 if (aanvragenEnabled)
 {
+    var portalKey = builder.AddParameter("aanvragen-portal-key", secret: true);
+    var financeKey = builder.AddParameter("aanvragen-finance-key", secret: true);
     var aanvragenDb = postgres.AddDatabase("aanvragendb", "AsyncHypotheekAanvragen");
     builder.AddDotnetProject("aanvragen", "../AsyncHypotheek.Aanvragen/AsyncHypotheek.Aanvragen.csproj")
         .WithReference(aanvragenDb)
         .WithReference(kafka)
         .WithEnvironment("Aanvragen__InitializeDatabase", "true")
+        .WithEnvironment("Aanvragen__PortalKey", portalKey)
+        .WithEnvironment("Aanvragen__FinanceKey", financeKey)
         .WithHttpHealthCheck("/ready")
         .WaitFor(aanvragenDb)
         .WaitFor(kafka)
         .WaitForCompletion(kafkaInit);
 
     hypotheek.WithEnvironment("Aanvragen__Enabled", "true");
-    adviseur.WithEnvironment("Aanvragen__Enabled", "true");
+    adviseur.WithEnvironment("Aanvragen__Enabled", "true")
+        .WithEnvironment("Aanvragen__PortalKey", portalKey);
     financielePositie.WithEnvironment("Aanvragen__Enabled", "true")
-        .WithEnvironment("Aanvragen__InitializeDatabase", "true");
+        .WithEnvironment("Aanvragen__FinanceKey", financeKey)
+        .WithEnvironment("Aanvragen__InitializeDatabase", "true")
+        .WithHttpHealthCheck("/ready");
 }
 
 // Single browser origin (ADR 0001). Portal and API paths are forwarded unchanged.

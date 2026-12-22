@@ -5,12 +5,15 @@ using Confluent.Kafka;
 using Confluent.Kafka.Admin;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MinimalKafka;
 using MinimalKafka.Producing;
 using Npgsql;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace AsyncHypotheek.FinancielePositie.Tests;
@@ -22,6 +25,9 @@ public class KafkaContractTests
     public async Task EenmaligeBindingBlijftNaPublicatiefoutEnHerstartBeschikbaar()
     {
         var kafka = Omgevingsvariabele("FP_TEST_KAFKA");
+        var geheim = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+        var configuratie = new ConfigurationManager { [AanvraagBerichtAuthenticatie.FinanceKey] = geheim };
+        var authenticatie = new AanvraagBerichtAuthenticatie(configuratie);
         var database = new NpgsqlConnectionStringBuilder(Omgevingsvariabele("FP_TEST_POSTGRES"))
         {
             Database = $"fp_test_{Guid.NewGuid():N}",
@@ -49,10 +55,11 @@ public class KafkaContractTests
         try
         {
             var storing = new OnbeschikbareProducer();
-            await using (var app = BouwService(kafka, database, storing))
+            await using (var app = BouwService(kafka, database, geheim, storing))
             {
                 await app.StartAsync(ct);
                 await VerstuurAsync(geldig, Guid.NewGuid());
+                await VerstuurAsync(geldig with { VerzoekId = Guid.NewGuid(), DossierId = Guid.NewGuid() }, ondertekend: false);
                 await input.ProduceAsync(AanvraagTopics.Financieringsverzoeken,
                     new() { Key = JsonSerializer.SerializeToUtf8Bytes(geldig.FinancieringId), Value = [0xff] }, ct);
                 await VerstuurAsync(geldig with { Opzet = geldig.Opzet with { TotaalTeFinancieren = new(201m, "EUR") } });
@@ -62,7 +69,7 @@ public class KafkaContractTests
                 await app.StopAsync(ct);
             }
 
-            await using (var app = BouwService(kafka, database))
+            await using (var app = BouwService(kafka, database, geheim))
             {
                 await app.StartAsync(ct);
                 var bericht = output.Consume(ct).Message;
@@ -94,12 +101,22 @@ public class KafkaContractTests
             await context.Database.EnsureDeletedAsync();
         }
 
-        Task<DeliveryResult<byte[], byte[]>> VerstuurAsync(FinancieringVoorDossier verzoek, Guid? sleutel = null) =>
-            input.ProduceAsync(AanvraagTopics.Financieringsverzoeken, new()
+        Task<DeliveryResult<byte[], byte[]>> VerstuurAsync(FinancieringVoorDossier verzoek, Guid? sleutel = null,
+            bool ondertekend = true)
+        {
+            var key = JsonSerializer.Serialize(sleutel ?? verzoek.FinancieringId);
+            var value = JsonSerializer.Serialize(verzoek);
+            var headers = new Headers();
+            if (ondertekend)
+                foreach (var header in authenticatie.Onderteken(AanvraagTopics.Financieringsverzoeken, key, value))
+                    headers.Add(header.Key, Encoding.UTF8.GetBytes(header.Value ?? ""));
+            return input.ProduceAsync(AanvraagTopics.Financieringsverzoeken, new()
             {
-                Key = JsonSerializer.SerializeToUtf8Bytes(sleutel ?? verzoek.FinancieringId),
-                Value = JsonSerializer.SerializeToUtf8Bytes(verzoek)
+                Key = Encoding.UTF8.GetBytes(key),
+                Value = Encoding.UTF8.GetBytes(value),
+                Headers = headers
             }, ct);
+        }
     }
 
     private static async Task WachtOpCommitAsync(string kafka, TopicPartitionOffset resultaat, CancellationToken ct)
@@ -114,12 +131,13 @@ public class KafkaContractTests
             await Task.Delay(TimeSpan.FromMilliseconds(100), ct);
     }
 
-    private static WebApplication BouwService(string kafka, string database, IKafkaProducer? storing = null)
+    private static WebApplication BouwService(string kafka, string database, string geheim, IKafkaProducer? storing = null)
     {
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, 0));
         builder.Configuration["Aanvragen:Enabled"] = "true";
         builder.Configuration["Aanvragen:InitializeDatabase"] = "true";
+        builder.Configuration[AanvraagBerichtAuthenticatie.FinanceKey] = geheim;
         builder.Configuration["ConnectionStrings:financielepositiedb"] = database;
         builder.Configuration["ConnectionStrings:kafka"] = kafka;
         builder.Services.AddHealthChecks();

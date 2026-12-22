@@ -17,6 +17,9 @@ public static class Feature
         if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("kafka")))
             throw new InvalidOperationException("ConnectionStrings:kafka is required when Aanvragen is enabled.");
 
+        var authenticatie = new AanvraagBerichtAuthenticatie(builder.Configuration);
+        authenticatie.VereisSleutel(AanvraagBerichtAuthenticatie.FinanceKey);
+        builder.Services.AddSingleton(authenticatie);
         builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connectionString));
         builder.Services.AddHostedService<AppDbContextInitializationService>();
         builder.Services.AddHostedService<BevestigingenPubliceren>();

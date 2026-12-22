@@ -7,7 +7,8 @@ using System.Text.Json;
 
 namespace AsyncHypotheek.FinancielePositie.Features.Financieringen;
 
-public sealed class Consumer(AppDbContext context, IKafkaSerializerRegistry serializers, ILogger<Consumer> logger)
+public sealed class Consumer(AppDbContext context, IKafkaSerializerRegistry serializers, ILogger<Consumer> logger,
+    AanvraagBerichtAuthenticatie authenticatie)
 {
     public async Task HandleAsync(KafkaContext bericht)
     {
@@ -28,15 +29,15 @@ public sealed class Consumer(AppDbContext context, IKafkaSerializerRegistry seri
 
     private async Task<Dossierbinding?> LeesBindingAsync(KafkaContext bericht)
     {
-        if (bericht.Key is null || bericht.Value is null)
+        if (!authenticatie.IsAuthentiek(bericht))
             return null;
 
         var serializer = serializers.Get(MessageFormats.Json);
         try
         {
-            var sleutel = await serializer.DeserializeAsync(bericht.Key, typeof(Guid), bericht.Topic,
+            var sleutel = await serializer.DeserializeAsync(bericht.Key!, typeof(Guid), bericht.Topic,
                 bericht.Headers, bericht.CancellationToken);
-            var verzoek = await serializer.DeserializeAsync(bericht.Value, typeof(FinancieringVoorDossier),
+            var verzoek = await serializer.DeserializeAsync(bericht.Value!, typeof(FinancieringVoorDossier),
                 bericht.Topic, bericht.Headers, bericht.CancellationToken);
             return sleutel is Guid id ? Dossierbinding.ProbeerVastTeLeggen(id, verzoek as FinancieringVoorDossier) : null;
         }

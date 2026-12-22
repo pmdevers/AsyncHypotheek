@@ -30,6 +30,7 @@ const melding = useOverdrachtMelding()
 
 const dossierId = computed(() => String(route.params.id))
 const dossier = ref<DossierDetail | null>(null)
+let heeftFinancieringsdetail = false
 const laden = ref(true)
 const fout = ref<unknown>(null)
 const verwijderd = ref(false)
@@ -52,6 +53,7 @@ async function laad(): Promise<void> {
   try {
     const resultaat = await haalDossier(api, dossierId.value, controller.signal)
     if (huidig !== volgnummer) return
+    heeftFinancieringsdetail = resultaat.financieringIds !== undefined
     dossier.value = resultaat
     verwijderd.value = false
   } catch (error) {
@@ -66,6 +68,7 @@ async function laad(): Promise<void> {
 watch(
   dossierId,
   () => {
+    heeftFinancieringsdetail = false
     dossier.value = null
     verwijderd.value = false
     void laad()
@@ -83,6 +86,9 @@ function bijEvent(event: DossierEvent) {
   if (event.dossierId !== dossierId.value) return
   if (dossier.value && event.versie < dossier.value.versie) return
   if (event.type === "verwijderd") {
+    ++volgnummer
+    controller?.abort()
+    laden.value = false
     verwijderd.value = true
     dossier.value = null
     return
@@ -93,6 +99,7 @@ function bijEvent(event: DossierEvent) {
   verwijderd.value = false
   fout.value = null
   if (gewijzigd) markeer()
+  if (heeftFinancieringsdetail) void laad()
 }
 
 const afmelden = [stream?.abonneer(bijEvent), stream?.registreerHerlaad(laad)]
@@ -197,7 +204,9 @@ const velden = computed(() => {
         @overgedragen="bijOvergedragen"
       />
       <Financieringsacties v-if="dossier && !laden && !verwijderd && !fout"
-        :key="dossier.dossierId" :dossier-id="dossier.dossierId" @verzoek="toonVerzoek" />
+        :key="dossier.dossierId" :dossier-id="dossier.dossierId"
+        :financiering-ids="dossier.financieringIds" :aantal-financieringen="dossier.aantalFinancieringen"
+        @verzoek="toonVerzoek" />
     </SheetContent>
   </Sheet>
 </template>

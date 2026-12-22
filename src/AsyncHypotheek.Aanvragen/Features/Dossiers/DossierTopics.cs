@@ -20,7 +20,7 @@ internal static class DossierTopics
 
     private static async Task VerwerkVerzoekAsync(KafkaContext context)
     {
-        if (Lees<DossierVerzoek>(context.Value) is not { } verzoek || verzoek.VerzoekId == Guid.Empty
+        if (!IsAuthentiek(context) || Lees<DossierVerzoek>(context.Value) is not { } verzoek || verzoek.VerzoekId == Guid.Empty
             || verzoek.DossierId == Guid.Empty || verzoek.DossierId != LeesSleutel(context))
         {
             MeldOngeldig(context);
@@ -31,7 +31,7 @@ internal static class DossierTopics
 
     private static async Task VerwerkFinancieringAsync(KafkaContext context)
     {
-        if (Lees<Financieringsenvelop>(context.Value) is not { } bron || bron.FinancieringId == Guid.Empty
+        if (!IsAuthentiek(context) || Lees<Financieringsenvelop>(context.Value) is not { } bron || bron.FinancieringId == Guid.Empty
             || bron.FinancieringId != LeesSleutel(context) || bron.Bronversie < 1)
         {
             MeldOngeldig(context);
@@ -108,6 +108,9 @@ internal static class DossierTopics
         => context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger(nameof(DossierTopics))
             .LogWarning("Ongeldig Kafka-bericht op {Topic} partitie {Partitie} offset {Offset}.",
                 context.Topic, context.Partition, context.Offset);
+
+    private static bool IsAuthentiek(KafkaContext context)
+        => context.RequestServices.GetRequiredService<AanvraagBerichtAuthenticatie>().IsAuthentiek(context);
 
     private sealed record Financieringsenvelop(int Schemaversie, long Bronversie, Guid DossierId,
         Guid FinancieringId, bool Beschikbaar, JsonElement? Beeld);

@@ -24,6 +24,12 @@ or reset the legacy environment.
 
 Provide a stable `Parameters__postgres-password` through local secret
 configuration when reusing the greenfield PostgreSQL volume across AppHost runs.
+Also provide two distinct, stable secrets, `Parameters__aanvragen-portal-key`
+and `Parameters__aanvragen-finance-key`, each containing 32 random bytes in
+Base64. Aspire passes each key only to the pair of services that needs it.
+PowerShell can generate a value with
+`[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`.
+Keep the keys outside version control and stable while replaying retained messages.
 
 Open Adviseur through the gateway. Use the
 [local Adviseur login flow](../../docs/development/adviseur-login.md) to
@@ -38,6 +44,8 @@ for preparing and linking a Financiering and reading a request outcome.
 `DossierId`. Only authorize the service accounts that require each topic:
 Adviseur writes commands, Aanvragen writes Dossier state, outcomes, financing
 requests and submissions, and Financiële Positie writes financing confirmations.
+Signed command, confirmation, and portal-state messages authenticate their
+producer pair; they do not encrypt Kafka traffic or replace topic ACLs.
 Restrict readers as well; submissions and source streams contain personal data.
 The locally provisioned broker is for trusted development use, not a secured
 deployment configuration.

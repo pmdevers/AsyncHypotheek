@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props NuGet.config ./
+COPY src/ src/
+ARG VERSION=0.0.0
+RUN dotnet publish src/AsyncHypotheek.Aanvragen/AsyncHypotheek.Aanvragen.csproj -c Release -o /app/publish \
+    -p:Version=${VERSION} -p:UseAppHost=false -p:IsPublishable=true
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+ARG VERSION=0.0.0
+ARG REVISION=unknown
+ARG CREATED=1970-01-01T00:00:00Z
+ARG SOURCE=https://github.com/pmdevers/AsyncHypotheek
+LABEL org.opencontainers.image.title="AsyncHypotheek.Aanvragen" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.created="${CREATED}" \
+      org.opencontainers.image.source="${SOURCE}"
+WORKDIR /app
+COPY --from=build /app/publish .
+EXPOSE 8080
+USER $APP_UID
+ENTRYPOINT ["dotnet", "AsyncHypotheek.Aanvragen.dll"]

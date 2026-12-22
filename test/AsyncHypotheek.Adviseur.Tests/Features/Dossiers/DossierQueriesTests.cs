@@ -121,6 +121,41 @@ public class DossierQueriesTests
         await Assert.That(foreignResult is NotFound<ApiError>).IsTrue();
         await Assert.That(unknownResult is NotFound<ApiError>).IsTrue();
         await Assert.That(ownResult is Ok<GetDossier.Response>).IsTrue();
+        using var legacyJson = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(
+            ((Ok<GetDossier.Response>)ownResult).Value, System.Text.Json.JsonSerializerOptions.Web));
+        await Assert.That(legacyJson.RootElement.TryGetProperty("financieringIds", out _)).IsFalse();
+    }
+
+    [Test]
+    public async Task GreenfieldDetailUsesLatestLinksAndMovesThemToTheNewRegiseur()
+    {
+        using var h = new DossierHarness(aanvragen: true);
+        var eerste = Guid.NewGuid();
+        var tweede = Guid.NewGuid();
+        var volgendeRegiseur = Guid.NewGuid();
+        var state = new DossierState(Guid.NewGuid(), "2026-000001", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+            h.Me, Guid.Empty, [], Guid.Empty);
+        await h.Writer.UpsertDossierAsync(state, default);
+        var leeg = await h.Queries.FindDetailAsync(state.Id, default);
+        await Assert.That(leeg!.FinancieringIds!.Length).IsEqualTo(0);
+
+        state = state with { Financieringen = [eerste, tweede] };
+        await h.Writer.UpsertDossierAsync(state, default);
+        await h.Writer.UpsertDossierAsync(state, default);
+        var eigen = await h.Queries.FindDetailAsync(state.Id, default);
+        await Assert.That(eigen!.FinancieringIds!.SequenceEqual([eerste, tweede])).IsTrue();
+        await Assert.That(await h.QueriesAs(volgendeRegiseur).FindDetailAsync(state.Id, default)).IsNull();
+
+        // The Redis snapshot can get ahead of the scoped SQL row during a handover.
+        state = state with { RegiseurId = volgendeRegiseur };
+        await h.Financieringen.ProjecteerAsync(state, default);
+        var onderweg = await h.Queries.FindDetailAsync(state.Id, default);
+        await Assert.That(onderweg!.FinancieringIds!.Length).IsEqualTo(0);
+
+        await h.Writer.UpsertDossierAsync(state, default);
+        await Assert.That(await h.Queries.FindDetailAsync(state.Id, default)).IsNull();
+        var overgedragen = await h.QueriesAs(volgendeRegiseur).FindDetailAsync(state.Id, default);
+        await Assert.That(overgedragen!.FinancieringIds!.SequenceEqual([eerste, tweede])).IsTrue();
     }
 
     [Test]

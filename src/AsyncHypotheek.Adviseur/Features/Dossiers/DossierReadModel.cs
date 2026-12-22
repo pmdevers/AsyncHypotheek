@@ -12,7 +12,8 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 /// (at-most-once, best effort; a failed publish never fails the write). A Dossier that changes Regiseur
 /// publishes a removal to the old Regiseur and an update to the new one.
 /// </summary>
-public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publisher, ILogger<DossierReadModel> logger)
+public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publisher,
+    DossierFinancieringen financieringen, ILogger<DossierReadModel> logger)
 {
     public async Task UpsertDossierAsync(DossierState state, CancellationToken cancellationToken)
     {
@@ -48,6 +49,8 @@ public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publ
         row.Status = state.OfferteAangevraagdDoor == Guid.Empty ? DossierStatus.Open : DossierStatus.OfferteAangevraagd;
         await ApplyNamesAsync(row, cancellationToken);
         row.Versie++;
+        // A failed Redis write must not commit an unseen handover or publish an SSE update.
+        await financieringen.ProjecteerAsync(state, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
 
         // A name may have been committed between our lookup and this commit; its refresh would then

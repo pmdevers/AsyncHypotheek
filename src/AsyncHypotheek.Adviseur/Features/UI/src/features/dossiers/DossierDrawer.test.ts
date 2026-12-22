@@ -17,11 +17,12 @@ const lijstUrl = "/api/dossiers?sorteer=aangemaakt&pagina=1&grootte=25"
 const id = aDossier().dossierId
 const detailUrl = `/api/dossiers/${id}`
 
-async function opzet(pad: string, options: { lijst?: Response; detail?: Response } = {}) {
+async function opzet(pad: string, options: { lijst?: Response; detail?: Response; aanvragen?: boolean } = {}) {
   const fake = createFakeFetch()
   fake.on("GET", lijstUrl, options.lijst ?? json(aDossierPagina([aDossier()])))
   fake.on("GET", detailUrl, options.detail ?? json(aDossierDetail()))
   fake.on("GET", "/auth/me", json({}))
+  if (options.aanvragen) fake.on("GET", "/api/dossiers/aanvragen", json({ enabled: true }))
   const api = createApiClient({ fetch: fake.fetch })
   const router = createRouter({ history: createMemoryHistory(), routes: [...routes] })
   await router.push(pad)
@@ -124,6 +125,29 @@ describe("Dossier-drawer en live updates", () => {
     expect(o.wrapper.findAll("[data-testid=dossier-rij]")).toHaveLength(0)
     expect(drawer()?.querySelector("[data-testid=drawer-verwijderd]")?.textContent).toContain("niet langer aan u toegewezen")
     sluit(o.wrapper)
+  })
+
+  it("vernieuwt de lijst met gekoppelde IDs via de geautoriseerde detailroute na een dossier-event", async () => {
+    const eerste = "e281866e-5ecb-4144-8852-3085ab351f84"
+    const tweede = "43c59247-1821-43b0-8d0b-a87adc633faf"
+    const opties = () => [...(drawer()?.querySelectorAll<HTMLOptionElement>("#gekoppelde-financiering option") ?? [])]
+      .map(o => o.value).filter(Boolean)
+    const o = await opzet(`/dossiers/${id}?sorteer=aangemaakt`, {
+      detail: json(aDossierDetail({ versie: 1, aantalFinancieringen: 1, financieringIds: [eerste] })),
+      aanvragen: true,
+    })
+    try {
+      await verbind()
+      expect(opties()).toEqual([eerste])
+      const bijgewerkt = aDossierDetail({ versie: 2, aantalFinancieringen: 2 })
+      o.fake.on("GET", detailUrl, json({ ...bijgewerkt, financieringIds: [eerste, tweede] }))
+      FakeEventSource.last.message(aDossierEvent({ dossier: bijgewerkt, versie: 2 }), "dossier")
+      await flushPromises()
+      expect(opties()).toEqual([eerste, tweede])
+      expect(o.fake.count("GET", detailUrl)).toBe(3)
+    } finally {
+      sluit(o.wrapper)
+    }
   })
 
   it("toont een vernieuw-banner voor een Dossier buiten de pagina en vernieuwt op verzoek", async () => {

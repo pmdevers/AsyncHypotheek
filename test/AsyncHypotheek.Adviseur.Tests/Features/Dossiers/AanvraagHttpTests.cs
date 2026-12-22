@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
@@ -61,8 +62,18 @@ public sealed class AanvraagHttpTests
             verzoek.Actie, false, "dossier_niet_gevonden");
         await using var scope = portal.App.Services.CreateAsyncScope();
         var store = scope.ServiceProvider.GetRequiredService<DossierUitkomsten>();
-        await DossierUitkomsten.Consume(store, verzoekId, uitkomst, default);
-        await DossierUitkomsten.Consume(store, verzoekId, uitkomst, default);
+        var authenticatie = scope.ServiceProvider.GetRequiredService<AanvraagBerichtAuthenticatie>();
+        var key = JsonSerializer.Serialize(verzoekId);
+        var value = JsonSerializer.Serialize(uitkomst);
+        var headers = new Headers();
+        await DossierUitkomsten.ConsumeAuthentiek(Bericht());
+        using var zonderHandtekening = await eigenaar.GetAsync(url);
+        await Assert.That(zonderHandtekening.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
+
+        foreach (var header in authenticatie.Onderteken(AanvraagTopics.Uitkomsten, key, value))
+            headers.Add(header.Key, Encoding.UTF8.GetBytes(header.Value ?? ""));
+        await DossierUitkomsten.ConsumeAuthentiek(Bericht());
+        await DossierUitkomsten.ConsumeAuthentiek(Bericht());
 
         var resultaat = await eigenaar.GetFromJsonAsync<JsonElement>(url);
         await Assert.That(resultaat.GetProperty("geslaagd").GetBoolean()).IsFalse();
@@ -74,6 +85,12 @@ public sealed class AanvraagHttpTests
         await Assert.That(vreemd.StatusCode).IsEqualTo(HttpStatusCode.NotFound);
         using var nietIngelogd = await anoniem.GetAsync(url);
         await Assert.That(nietIngelogd.StatusCode).IsEqualTo(HttpStatusCode.Unauthorized);
+
+        KafkaContext Bericht() => new(new ConsumeResult<byte[], byte[]>
+        {
+            Topic = AanvraagTopics.Uitkomsten,
+            Message = new() { Key = Encoding.UTF8.GetBytes(key), Value = Encoding.UTF8.GetBytes(value), Headers = headers }
+        }, portal.App.Services.GetRequiredService<IKafkaProducer>(), scope.ServiceProvider, default);
     }
 
     [Test]
@@ -149,6 +166,8 @@ public sealed class AanvraagHttpTests
         var builder = WebApplication.CreateBuilder();
         builder.WebHost.ConfigureKestrel(server => server.Listen(IPAddress.Loopback, 0));
         builder.Configuration["Aanvragen:Enabled"] = enabled.ToString();
+        builder.Configuration[AanvraagBerichtAuthenticatie.PortalKey] =
+            Convert.ToBase64String(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
         builder.Configuration["Kafka:StartAtStartup"] = "false";
         builder.Services.AddAuthFeature(builder.Configuration);
         builder.Services.AddSingleton(security.Validator(security.Provider));
@@ -172,8 +191,10 @@ public sealed class AanvraagHttpTests
         public Task<DeliveryResult<byte[], byte[]>> ProduceAsync<TKey, TValue>(string topic, TKey key, TValue value,
             KafkaHeaders? headers = null, string? format = null, CancellationToken cancellationToken = default)
         {
-            if (topic == AanvraagTopics.Verzoeken && value is DossierVerzoek verzoek && key is Guid dossierId
-                && dossierId == verzoek.DossierId)
+            if (topic == AanvraagTopics.Verzoeken && value is string json && key is string sleutel
+                && headers?.Contains(AanvraagBerichtAuthenticatie.HeaderName) == true
+                && JsonSerializer.Deserialize<DossierVerzoek>(json) is { } verzoek
+                && JsonSerializer.Deserialize<Guid>(sleutel) == verzoek.DossierId)
                 Verzoek = verzoek;
             return Task.FromResult(new DeliveryResult<byte[], byte[]> { Status = levering });
         }

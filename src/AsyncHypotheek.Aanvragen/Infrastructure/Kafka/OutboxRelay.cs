@@ -1,12 +1,14 @@
 using System.Text.Json;
 using AsyncHypotheek.Aanvragen.Infrastructure.Storage;
+using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using Confluent.Kafka;
 using Microsoft.EntityFrameworkCore;
 using MinimalKafka.Producing;
 
 namespace AsyncHypotheek.Aanvragen.Infrastructure.Kafka;
 
-public sealed class OutboxRelay(IDbContextFactory<AanvragenDbContext> factory, IKafkaProducer producer, TimeProvider klok)
+public sealed class OutboxRelay(IDbContextFactory<AanvragenDbContext> factory, IKafkaProducer producer, TimeProvider klok,
+    AanvraagBerichtAuthenticatie authenticatie)
 {
     public async Task<bool> PubliceerVolgendeAsync(CancellationToken ct)
     {
@@ -26,8 +28,11 @@ public sealed class OutboxRelay(IDbContextFactory<AanvragenDbContext> factory, I
 
         // MinimalKafka passes raw strings directly to UTF-8. Match its Guid JSON key
         // encoding and send the stored payload verbatim, not a rebuilt dossier.
-        var resultaat = await producer.ProduceAsync(bericht.Topic, JsonSerializer.Serialize(bericht.Sleutel),
-            bericht.WaardeJson, cancellationToken: ct);
+        var sleutel = JsonSerializer.Serialize(bericht.Sleutel);
+        var headers = bericht.Topic is AanvraagTopics.Uitkomsten or AanvraagTopics.Financieringsverzoeken or AanvraagTopics.Dossiers
+            ? authenticatie.Onderteken(bericht.Topic, sleutel, bericht.WaardeJson) : null;
+        var resultaat = await producer.ProduceAsync(bericht.Topic, sleutel,
+            bericht.WaardeJson, headers, cancellationToken: ct);
         if (resultaat.Status != PersistenceStatus.Persisted)
             throw new InvalidOperationException("Kafka heeft het outbox-bericht niet bevestigd.");
 

@@ -61,6 +61,7 @@ services:
       POSTGRES_USER: username
       POSTGRES_PASSWORD: password
       PGPASSWORD: password
+      AANVRAGEN_ENABLED: ${AANVRAGEN_ENABLED:-false}
     networks:
       - default
     volumes:
@@ -97,6 +98,8 @@ services:
   redpanda-init:
     image: redpandadata/redpanda:v24.2.5
     restart: on-failure
+    environment:
+      AANVRAGEN_ENABLED: ${AANVRAGEN_ENABLED:-false}
     depends_on:
       - redpanda
     networks:

@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
@@ -8,7 +9,8 @@ using MinimalKafka.Producing;
 
 namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 
-public sealed class DossierVerzoeken(IKafkaProducer producer, IRegiseurContext regiseur, DossierUitkomsten uitkomsten)
+public sealed class DossierVerzoeken(IKafkaProducer producer, IRegiseurContext regiseur, DossierUitkomsten uitkomsten,
+    AanvraagBerichtAuthenticatie authenticatie)
 {
     public const string EnabledKey = "Aanvragen:Enabled";
     public const string IdempotencyHeader = "Idempotency-Key";
@@ -92,8 +94,11 @@ public sealed class DossierVerzoeken(IKafkaProducer producer, IRegiseurContext r
         {
             try
             {
-                var levering = await producer.ProduceAsync(AanvraagTopics.Verzoeken, verzoek.DossierId, verzoek,
-                    cancellationToken: cancellationToken);
+                var sleutelJson = JsonSerializer.Serialize(verzoek.DossierId);
+                var waardeJson = JsonSerializer.Serialize(verzoek);
+                var headers = authenticatie.Onderteken(AanvraagTopics.Verzoeken, sleutelJson, waardeJson);
+                var levering = await producer.ProduceAsync(AanvraagTopics.Verzoeken, sleutelJson, waardeJson,
+                    headers, cancellationToken: cancellationToken);
                 if (levering.Status != PersistenceStatus.Persisted)
                     return NietBevestigd();
             }

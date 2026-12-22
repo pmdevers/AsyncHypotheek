@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using AsyncHypotheek.Aanvragen.Infrastructure.Storage;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
@@ -9,10 +10,21 @@ namespace AsyncHypotheek.Aanvragen.Features.Dossiers;
 public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProvider klok)
 {
     public Task VerwerkAsync(DossierVerzoek verzoek, CancellationToken ct)
-        => transacties.VoerUitAsync(async (db, token) =>
+    {
+        // Compare the entire accepted command, including nested input, not the wire JSON formatting.
+        var vingerafdruk = SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(verzoek));
+        return transacties.VoerUitAsync(async (db, token) =>
         {
-            if (await db.Verzoeken.AnyAsync(x => x.Id == verzoek.VerzoekId, token))
+            if (await db.Verzoeken.FindAsync([verzoek.VerzoekId], token) is { } verwerkt)
+            {
+                if (verwerkt.ActorId == verzoek.ActorId
+                    && CryptographicOperations.FixedTimeEquals(verwerkt.Vingerafdruk, vingerafdruk)
+                    && !await db.Outbox.AnyAsync(x => x.Topic == AanvraagTopics.Uitkomsten
+                        && x.Sleutel == verzoek.VerzoekId && x.AfgeleverdOp == null, token))
+                    LegUitkomstVast(db, verwerkt);
+
                 return;
+            }
 
             var dossier = await db.Dossiers.FindAsync([verzoek.DossierId], token);
             var bronnen = await LeesBronnenAsync(db, verzoek, dossier, token);
@@ -29,9 +41,20 @@ public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProv
             if (besluit.Financieringsopdracht is { } opdracht)
                 LegBerichtVast(db, AanvraagTopics.Financieringsverzoeken, opdracht.FinancieringId, opdracht);
 
-            LegBerichtVast(db, AanvraagTopics.Uitkomsten, verzoek.VerzoekId, besluit.Uitkomst);
-            db.Verzoeken.Add(new() { Id = verzoek.VerzoekId });
+            var nieuw = new VerwerktVerzoek
+            {
+                Id = verzoek.VerzoekId,
+                ActorId = verzoek.ActorId,
+                Vingerafdruk = vingerafdruk,
+                UitkomstJson = JsonSerializer.Serialize(besluit.Uitkomst)
+            };
+            db.Verzoeken.Add(nieuw);
+            LegUitkomstVast(db, nieuw);
         }, ct);
+    }
+
+    private static void LegUitkomstVast(AanvragenDbContext db, VerwerktVerzoek verzoek)
+        => db.Outbox.Add(new() { Topic = AanvraagTopics.Uitkomsten, Sleutel = verzoek.Id, WaardeJson = verzoek.UitkomstJson });
 
     private static async Task<Dossierbronnen> LeesBronnenAsync(AanvragenDbContext db, DossierVerzoek verzoek,
         Dossier? dossier, CancellationToken ct)

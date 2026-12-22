@@ -29,7 +29,9 @@ flowchart LR
   publicatie-intentie staan in dezelfde rij; de relay probeert na uitval
   opnieuw. Na een Kafka-ack maar vóór de databasecommit is een duplicaat
   mogelijk, met dezelfde `FinancieringId`, `Bronversie` en inhoud.
-- HTTP: `/ready`, `/startup`, `/liveness` en `/health`; `/alive` is
-  development-only. OpenAPI (`GET /openapi/{documentName}.json`) en Scalar
+- HTTP: `/ready`, `/startup` en `/health` controleren toegang tot
+  `dossierbindingen` als `Aanvragen:Enabled` aan staat. `/liveness` en
+  `/alive` controleren alleen het proces; `/alive` is development-only.
+  OpenAPI (`GET /openapi/{documentName}.json`) en Scalar
   (`/openapi`) zijn beschikbaar in Development en Testing. Er zijn geen
   financieringsroutes.

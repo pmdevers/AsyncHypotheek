@@ -12,11 +12,14 @@ koppeling of bevestiging. Zie [FlowChart.md](FlowChart.md).
 | --- | --- |
 | `ConnectionStrings__aanvragendb` | Verbindingsstring voor een eigen, lege PostgreSQL-database |
 | `ConnectionStrings__kafka` | Kafka-bootstrapadres; alternatief: `Kafka:Common:bootstrap.servers` |
+| `Aanvragen__PortalKey` | Gedeelde ondertekeningssleutel met Adviseur: 32 willekeurige bytes in Base64 |
+| `Aanvragen__FinanceKey` | Gedeelde ondertekeningssleutel met Financiële Positie: 32 willekeurige bytes in Base64 |
 | `Aanvragen__InitializeDatabase` | Alleen expliciet `true` om een leeg schema aan te maken (`EnsureCreated`) |
 
-Aspire kan beide verbindingsstrings injecteren. Zonder de expliciete vlag voert
-Aanvragen geen schema-initialisatie uit. `EnsureCreated` werkt niet als migratie
-of schema-upgrade en vereist een eigen database zonder andere tabellen. Nummers
+Aspire kan beide verbindingsstrings injecteren. Beide sleutels zijn verplicht
+bij het starten; geef ze mee via secretconfiguratie, niet via broncode. Zonder de
+expliciete vlag voert Aanvragen geen schema-initialisatie uit. `EnsureCreated`
+werkt niet als migratie of schema-upgrade en vereist een eigen lege database. Nummers
 komen uit een database-sequentie (`A-00000001`, enz.); gaten zijn toegestaan.
 De launch profile gebruikt `http://localhost:5191`; buiten het profiel kan
 `ASPNETCORE_URLS=http://127.0.0.1:0` een vrije poort kiezen.
@@ -47,19 +50,47 @@ bereikbaarheid van Kafka of de versheid van brongegevens. `/liveness` (en
   maakt de Financiering niet beschikbaar voor een ander Dossier. Voor
   betrokkenen dienen Kafka-offsets per sleutel als bronvolgorde: wijzig de
   partitionering van die state-topics niet zonder de projecties opnieuw op te
-  bouwen.
+  bouwen. Financiële Positie publiceert bij voorbereiding de eerste versie;
+  dit traject voegt geen bronactie toe om die Financiering later te wijzigen
+  of in te trekken.
 - De relay probeert openstaande berichten opnieuw met `acks=all`. Een fout
   houdt het oudste openstaande bericht vast; controleer aanhoudende
   outbox-waarschuwingen en Kafka-beschikbaarheid. Verwijder geen openstaande
   records. Na een verloren bevestiging kan hetzelfde beeld opnieuw op Kafka
   komen; ontdubbel op `DossierId`.
-- Een herhaald `VerzoekId` wordt niet opnieuw uitgevoerd en maakt geen nieuwe
-  uitkomst. Herbouw Adviseurs Redis-projectie na cacheverlies door
-  `dossier-uitkomsten` opnieuw te consumeren vanaf de vroegste benodigde
-  behouden offset (stop de projectie bij het resetten van offsets). Stem
-  retentie af op het herstelvenster; een verzoek opnieuw sturen is geen
-  vervanging voor replay. Voor een nieuwe zakelijke poging na een afwijzing
-  is een nieuw `VerzoekId` nodig.
+- De inbox bewaart de oorspronkelijke uitkomst en een vingerafdruk van het
+  volledige geaccepteerde verzoek in dezelfde transactie als de zakelijke
+  beslissing. Na Redis-verlies kan de Adviseur opnieuw hetzelfde verzoek met
+  dezelfde `Idempotency-Key` sturen. Alleen dezelfde actor met exact dezelfde
+  verzoekgegevens (inclusief financieringsopzet) krijgt de opgeslagen uitkomst
+  opnieuw op `dossier-uitkomsten`, tenzij die al klaarstaat voor aflevering.
+  Een afwijking onder hetzelfde `VerzoekId` publiceert niets. De beslissing
+  wordt niet opnieuw genomen; het dossierbeeld, de dossierstand en de
+  financieringsopdracht worden niet opnieuw aangemaakt.
+- Voor volledig herstel van de Redis-projectie consumeer je `dossier-uitkomsten`
+  en `dossiers` opnieuw vanaf de vroegste benodigde behouden offsets (stop de
+  Adviseur-projectie bij het resetten van offsets). `dossiers` herstelt de
+  keuzelijst van gekoppelde Financieringen. Stem retentie af op het
+  herstelvenster. Een nieuwe zakelijke poging na een afwijzing vereist een
+  nieuw `VerzoekId`.
+
+### Outbox-achterstand controleren
+
+Voer op `aanvragendb` met een alleen-lezen rol uit. De query toont alleen het
+aantal berichten zonder aflevermarkering en de leeftijd van het oudste daarvan
+(nul bij een lege wachtrij); een bericht dat de relay nu verstuurt telt nog mee.
+
+```sql
+BEGIN READ ONLY;
+SELECT count(*) AS openstaand,
+       COALESCE(CURRENT_TIMESTAMP - min("VastgelegdOp"), interval '0') AS oudste_leeftijd
+FROM "Outbox"
+WHERE "AfgeleverdOp" IS NULL;
+COMMIT;
+```
+
+Onderzoek bij oplopende leeftijd de relay-waarschuwingen en Kafka-beschikbaarheid.
+Wijzig geen aflevermarkeringen om een achterstand weg te werken.
 
 ## Tests
 

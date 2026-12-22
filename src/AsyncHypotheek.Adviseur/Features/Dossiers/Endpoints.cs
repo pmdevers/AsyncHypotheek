@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using Microsoft.AspNetCore.Mvc;
 
@@ -74,6 +75,9 @@ public static class GetDossier
         Guid DossierId, string Dossiernummer, DateTimeOffset AangemaaktOp, string Status,
         Guid? HypotheekgeverId, string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen, long Versie)
     {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public Guid[]? FinancieringIds { get; init; }
+
         public static Response From(DossierOverzicht x)
             => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(),
                 x.HypotheekgeverId, x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen, x.Versie);
@@ -84,11 +88,11 @@ public static class GetDossier
         [FromServices] DossierQueries queries,
         CancellationToken cancellationToken)
     {
-        var x = await queries.FindAsync(dossierId, cancellationToken);
+        var detail = await queries.FindDetailAsync(dossierId, cancellationToken);
         // Unknown and foreign ids are deliberately indistinguishable.
-        return x is null
+        return detail is null
             ? TypedResults.NotFound(new ApiError(DossierErrorCodes.DossierNietGevonden, "Dossier niet gevonden."))
-            : TypedResults.Ok(Response.From(x));
+            : TypedResults.Ok(detail);
     }
 }
 

@@ -25,7 +25,7 @@ flowchart LR
     hypotheekgever --> bronnen
     financieringsbeeld --> bronnen
     bronnen <--> db
-    besluiten <-->|Eén transactie per verzoek| db
+    besluiten <-->|Beslissing, inbox-uitkomst en outbox in één transactie| db
     relais <-->|Vastgelegde berichten en aflevermarkering| db
     relais -->|DossierId| aanvragen
     relais -->|DossierId| stand
@@ -41,5 +41,8 @@ flowchart LR
   vastlegt. Kafka kan het beeld opnieuw afleveren; afnemers ontdubbelen op
   `DossierId`. De uitkomst meldt de zakelijke beslissing, niet dat een afnemer
   het beeld al heeft verwerkt.
+- Bij herhaling door dezelfde actor van exact hetzelfde verzoek zet
+  Aanvragen alleen de opgeslagen inbox-uitkomst opnieuw in de outbox als die
+  niet meer openstaat. Een afwijkend verzoek krijgt geen eerdere uitkomst.
 - Geen HTTP-domeinroutes, legacy-import of publicatie naar `aanvragen`.
   De operationele HTTP-routes tonen alleen gezondheid en schema-gereedheid.
