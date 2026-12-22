@@ -74,12 +74,30 @@
     "ongeldige_sortering": "Ongeldige sortering.",
     "ongeldige_paginering": "Ongeldige pagina.",
     "dossier_niet_gevonden": "Dossier niet gevonden.",
-    "onbekend": "Er ging iets mis, probeer het later opnieuw."
+    "onbekend": "Er ging iets mis, probeer het later opnieuw.",
+    "ongeldige_invoer": "Controleer de ingevulde gegevens.",
+    "regiseur_onbekend": "Deze Regiseur is onbekend.",
+    "hypotheekgever_onbekend": "Deze Hypotheekgever is nog niet beschikbaar, probeer het zo opnieuw."
   },
   "verbinding": {
     "live": "Live",
     "opnieuwVerbinden": "Verbinding verbroken, opnieuw verbinden…",
     "verbroken": "Verbinding verbroken. Wijzigingen worden niet meer live getoond.",
     "maakOpnieuw": "Opnieuw verbinden"
+  },
+  "nieuwDossier": {
+    "knop": "Nieuw Dossier",
+    "titel": "Nieuw Dossier",
+    "beschrijving": "Kies een Hypotheekgever en een Regiseur.",
+    "hypotheekgever": "Hypotheekgever",
+    "nieuweHypotheekgever": "Nieuwe Hypotheekgever",
+    "bestaandeHypotheekgever": "Bestaande Hypotheekgever kiezen",
+    "voornaam": "Voornaam",
+    "achternaam": "Achternaam",
+    "regiseur": "Regiseur",
+    "aanmaken": "Dossier aanmaken",
+    "bezig": "Bezig met aanmaken…",
+    "wordtAangemaakt": "Het Dossier wordt aangemaakt en verschijnt zo in uw lijst.",
+    "sluiten": "Sluiten"
   }
 }
