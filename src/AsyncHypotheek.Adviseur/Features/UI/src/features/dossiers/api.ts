@@ -1,5 +1,5 @@
 import type { ApiClient } from "@/lib/api"
-import { standaardGrootte, type DossierDetail, type DossierPagina, type DossierZoekopdracht } from "./types"
+import { standaardGrootte, type DossierDetail, type Medewerker, type DossierPagina, type DossierZoekopdracht } from "./types"
 
 export const dossiersPath = "/api/dossiers"
 
@@ -22,3 +22,19 @@ export function haalDossier(api: ApiClient, dossierId: string, signal?: AbortSig
 }
 
 export const dossierStreamPath = `${dossiersPath}/stream`
+
+export const medewerkersPath = "/api/medewerkers"
+
+export function zoekMedewerkers(api: ApiClient, zoek: string, signal?: AbortSignal) {
+  const term = zoek.trim()
+  const query = term ? `?${new URLSearchParams({ zoek: term })}` : ""
+  return api.get<Medewerker[]>(`${medewerkersPath}${query}`, { signal })
+}
+
+/** Hands the Dossier over to another Medewerker; 202 means accepted, the read model follows asynchronously. */
+export function draagDossierOver(api: ApiClient, dossierId: string, regiseurId: string) {
+  return api.post<{ dossierId: string; regiseurId: string }>(
+    `${dossiersPath}/${encodeURIComponent(dossierId)}/regiseur`,
+    { regiseurId },
+  )
+}

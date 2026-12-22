@@ -12,8 +12,10 @@ import { ApiError } from "@/lib/api"
 import { cn } from "@/lib/utils"
 import { useApi } from "@/features/auth/useApi"
 import { haalDossier } from "./api"
+import DossierOverdracht from "./DossierOverdracht.vue"
 import { datum, hypotheekgever } from "./formatteer"
 import { dossierStreamKey } from "./useDossierStream"
+import { useOverdrachtMelding } from "./useOverdrachtMelding"
 import type { DossierDetail, DossierEvent } from "./types"
 
 const flashDuurMs = 1_500
@@ -23,6 +25,7 @@ const route = useRoute()
 const router = useRouter()
 const api = useApi()
 const stream = inject(dossierStreamKey, null)
+const melding = useOverdrachtMelding()
 
 const dossierId = computed(() => String(route.params.id))
 const dossier = ref<DossierDetail | null>(null)
@@ -114,6 +117,12 @@ function focusTerug(event: Event) {
   rij.focus()
 }
 
+/** Accepted: the Dossier leaves our scope shortly (realtime removal), so close and tell the overview who has it now. */
+function bijOvergedragen(naam: string) {
+  melding.toon(naam)
+  sluit(false)
+}
+
 const velden = computed(() => {
   const d = dossier.value
   if (!d) return []
@@ -175,6 +184,13 @@ const velden = computed(() => {
           </Badge>
         </dd>
       </dl>
+
+      <DossierOverdracht
+        v-if="dossier && !laden && !verwijderd && !fout"
+        :dossier-id="dossier.dossierId"
+        :dossiernummer="dossier.dossiernummer"
+        @overgedragen="bijOvergedragen"
+      />
     </SheetContent>
   </Sheet>
 </template>

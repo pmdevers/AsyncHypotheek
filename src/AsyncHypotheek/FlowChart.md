@@ -77,7 +77,7 @@ flowchart LR
 
     subgraph Dossiers["Dossiers"]
         DCreate["Adviseur: POST /api/dossiers (extern)"]
-        DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
+        DChange["Adviseur: POST /api/dossiers/{dossierId}/regiseur (extern)"]
         DAddFin["POST /api/dossiers/{dossierId}/financieringen"]
         DOffer["POST /api/dossiers/{dossierId}/offerte-aanvragen"]
         DGet["GET /api/dossiers/{dossierId:guid}"]

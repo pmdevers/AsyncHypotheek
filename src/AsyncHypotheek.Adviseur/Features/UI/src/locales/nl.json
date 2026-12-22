@@ -51,6 +51,19 @@
       "nietGevonden": "Dit Dossier bestaat niet of is niet voor u beschikbaar.",
       "verwijderd": "Dit Dossier is niet langer aan u toegewezen en staat niet meer in uw lijst.",
       "sluiten": "Sluiten"
+    },
+    "overdracht": {
+      "actie": "Overdragen",
+      "zoeken": "Overdragen aan",
+      "zoekPlaceholder": "Naam van de Medewerker",
+      "geenResultaten": "Geen Medewerkers gevonden.",
+      "zoekFout": "De Medewerkers konden niet worden opgehaald.",
+      "annuleren": "Annuleren",
+      "terug": "Terug",
+      "bevestigen": "Bevestigen",
+      "bevestigTekst": "Weet u zeker dat u Dossier {nummer} wilt overdragen aan {naam}? U ziet het Dossier daarna niet meer in uw lijst.",
+      "melding": "Dossier overgedragen aan {naam}.",
+      "meldingSluiten": "Melding sluiten"
     }
   },
   "status": {
@@ -74,6 +87,8 @@
     "ongeldige_sortering": "Ongeldige sortering.",
     "ongeldige_paginering": "Ongeldige pagina.",
     "dossier_niet_gevonden": "Dossier niet gevonden.",
+    "regiseur_onbekend": "Deze Medewerker bestaat niet (meer), kies een andere.",
+    "ongeldige_invoer": "Onjuiste gegevens.",
     "onbekend": "Er ging iets mis, probeer het later opnieuw."
   },
   "verbinding": {

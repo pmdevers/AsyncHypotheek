@@ -31,6 +31,7 @@ import {
   useDossierStream,
   useEventSourceFactory,
 } from "./useDossierStream"
+import { maakOverdrachtMelding, overdrachtMeldingKey } from "./useOverdrachtMelding"
 import { useDossiers } from "./useDossiers"
 import { leesZoekopdracht, schrijfQuery } from "./zoekopdracht"
 import { dossierstatussen, standaardGrootte, type DossierRij, type DossierZoekopdracht, type Sortering } from "./types"
@@ -58,6 +59,9 @@ const stream = useDossierStream({
   controleerSessie: maakSessiecontrole(api, useSession()),
 })
 provide(dossierStreamKey, stream.context)
+
+const overdrachtMelding = maakOverdrachtMelding()
+provide(overdrachtMeldingKey, overdrachtMelding)
 
 async function herlaad() {
   wijzigingenBeschikbaar.value = false
@@ -168,6 +172,15 @@ function openen(rij: DossierRij) {
       <h1 class="text-xl font-semibold">{{ t("dossiers.titel") }}</h1>
       <VerbindingsStatus :status="stream.status.value" @opnieuw="stream.opnieuw" />
     </div>
+
+    <Alert v-if="overdrachtMelding.naam.value" role="status" data-testid="overdracht-melding">
+      <AlertDescription class="flex items-center justify-between gap-4">
+        <span>{{ t("dossiers.overdracht.melding", { naam: overdrachtMelding.naam.value }) }}</span>
+        <Button variant="outline" size="sm" @click="overdrachtMelding.verberg">
+          {{ t("dossiers.overdracht.meldingSluiten") }}
+        </Button>
+      </AlertDescription>
+    </Alert>
 
     <Alert v-if="wijzigingenBeschikbaar" role="status" aria-live="polite" data-testid="vernieuw-banner">
       <AlertDescription class="flex items-center justify-between gap-4">
