@@ -15,6 +15,33 @@ broker uses a separate volume from the previous AppHost broker to avoid a data
 downgrade; existing data is not copied automatically. The Compose Redpanda setup
 also uses its own separate named volume.
 
+## Greenfield Aanvragen
+
+Set `Aanvragen__Enabled=true` in the AppHost environment before `aspire run`
+to start the new Dossier workflow. This profile uses separate PostgreSQL,
+Redpanda and Redis volumes and starts with its own data. It does not import, migrate
+or reset the legacy environment.
+
+Provide a stable `Parameters__postgres-password` through local secret
+configuration when reusing the greenfield PostgreSQL volume across AppHost runs.
+
+Open Adviseur through the gateway. Use the
+[local Adviseur login flow](../../docs/development/adviseur-login.md) to
+provision a Medewerker, and create a Hypotheekgever via the main API. The
+Adviseur portal sends authenticated commands; a `202` acknowledges receipt,
+not the business outcome. The main API's legacy Dossier routes and projector
+are disabled in this profile. `dossiers` remains the Adviseur state feed.
+See [the greenfield Adviseur flow](../AsyncHypotheek.Adviseur/README.md)
+for preparing and linking a Financiering and reading a request outcome.
+
+`dossier-aanvragen` contains the frozen version-1 submission, keyed by
+`DossierId`. Only authorize the service accounts that require each topic:
+Adviseur writes commands, Aanvragen writes Dossier state, outcomes, financing
+requests and submissions, and Financiële Positie writes financing confirmations.
+Restrict readers as well; submissions and source streams contain personal data.
+The locally provisioned broker is for trusted development use, not a secured
+deployment configuration.
+
 ## Reset dev data
 
 The Dossiernummer is issued by the main API's `DossierProjector` from the

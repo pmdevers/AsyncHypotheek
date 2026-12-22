@@ -1,6 +1,7 @@
 import { ApiError, type ApiClient } from "@/lib/api"
 import { maakHypotheekgever } from "@/features/hypotheekgevers/api"
 import { dossiersPath, haalDossier } from "./api"
+import type { Ontvangst } from "./verzoeken"
 
 export interface NieuwDossierInvoer {
   regiseurId: string
@@ -15,6 +16,7 @@ export interface NieuwDossierOpties {
   /** Poll window for a just-created Hypotheekgever to reach the Adviseur list. */
   hypotheekgeverTotMs?: number
   interval?: number
+  request?: RequestInit
 }
 
 const standaardWacht = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -36,12 +38,14 @@ export async function maakDossier(
   api: ApiClient,
   regiseurId: string,
   hypotheekgeverId: string,
-  { wacht = standaardWacht, zichtbaarTotMs = 5_000, hypotheekgeverTotMs = 10_000, interval = 500 }: NieuwDossierOpties = {},
-): Promise<{ dossierId: string; zichtbaar: boolean }> {
+  { wacht = standaardWacht, zichtbaarTotMs = 5_000, hypotheekgeverTotMs = 10_000, interval = 500, request }: NieuwDossierOpties = {},
+): Promise<Ontvangst & { zichtbaar: boolean }> {
   let dossierId: string | null = null
   for (let verlopen = 0; dossierId === null; verlopen += interval) {
     try {
-      dossierId = (await api.post<{ dossierId: string }>(dossiersPath, { regiseurId, hypotheekgeverId })).dossierId
+      const antwoord = await api.post<Ontvangst>(dossiersPath, { regiseurId, hypotheekgeverId }, request)
+      if (antwoord.verzoekId) return { ...antwoord, zichtbaar: false }
+      dossierId = antwoord.dossierId
     } catch (error) {
       const wachten = error instanceof ApiError && error.code === hypotheekgeverOnbekend && verlopen < hypotheekgeverTotMs
       if (!wachten) throw error

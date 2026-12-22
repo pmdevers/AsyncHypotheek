@@ -1241,6 +1241,15 @@
           "System.Text.Json": "[11.0.1, )"
         }
       },
+      "asynchypotheek.aanvragen": {
+        "type": "Project",
+        "dependencies": {
+          "AsyncHypotheek.ServiceDefaults": "[1.0.0, )",
+          "AsyncHypotheek.Shared": "[1.0.0, )",
+          "MinimalKafka": "[0.19.0-alpha002, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )"
+        }
+      },
       "asynchypotheek.acceptant": {
         "type": "Project",
         "dependencies": {
@@ -1300,6 +1309,7 @@
           "AsyncHypotheek.Shared": "[1.0.0, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "MinimalKafka": "[0.19.0-alpha002, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
           "Scalar.AspNetCore": "[3.0.1, )",
           "Serilog.Extensions.Logging": "[10.0.0, )",
           "Serilog.Settings.Configuration": "[10.0.1, )",

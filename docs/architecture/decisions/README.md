@@ -17,3 +17,4 @@ extensions are recorded as a dated amendment section and noted in the Status.
 | [0009](0009-redis-pubsub-for-sse-fanout.md) | Redis pub/sub for SSE fan-out |
 | [0010](0010-test-project-structure.md) | Test project structure |
 | [0011](0011-docker-images-and-semver-pipeline.md) | Docker images and semver release pipeline |
+| [0012](0012-transactional-dossier-publication.md) | Transactional Dossier publication and retry |

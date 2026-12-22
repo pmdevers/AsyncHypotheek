@@ -1,3 +1,4 @@
+using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using MinimalKafka;
 using MinimalKafka.Attributes;
 
@@ -5,7 +6,7 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 
 public static class Feature
 {
-    public const string DossiersTopic = "dossiers";
+    public const string DossiersTopic = AanvraagTopics.Dossiers;
     public const string MedewerkersTopic = "medewerkers";
     public const string HypotheekgeversTopic = "hypotheekgevers";
 
@@ -15,6 +16,8 @@ public static class Feature
         {
             services.AddScoped<DossierReadModel>();
             services.AddScoped<DossierQueries>();
+            services.AddScoped<DossierVerzoeken>();
+            services.AddScoped<DossierUitkomsten>();
             services.AddSingleton<DossierPublisher>();
             return services;
         }
@@ -33,8 +36,22 @@ public static class Feature
             group.MapGet(ListDossiers.Route, ListDossiers.HandleAsync);
             group.MapGet(StreamDossiers.Route, StreamDossiers.HandleAsync);
             group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
-            group.MapPost(CreateDossier.Route, CreateDossier.HandleAsync);
-            group.MapPost(ReassignDossier.Route, ReassignDossier.HandleAsync);
+            if (app.Configuration.GetValue<bool>(DossierVerzoeken.EnabledKey))
+            {
+                group.MapPost(CreateDossier.Route, DossierVerzoeken.Aanmaken);
+                group.MapPost(ReassignDossier.Route, DossierVerzoeken.RegisseurWijzigen);
+                group.MapPost(DossierVerzoeken.KoppelRoute, DossierVerzoeken.FinancieringKoppelen);
+                group.MapPost(DossierVerzoeken.OfferteRoute, DossierVerzoeken.OfferteAanvragen);
+                group.MapPost(DossierVerzoeken.VoorbereidRoute, DossierVerzoeken.FinancieringVoorbereiden);
+                group.MapGet(DossierVerzoeken.BeschikbaarRoute, () => TypedResults.Ok(new { enabled = true }));
+                group.MapGet(DossierUitkomsten.Route, DossierUitkomsten.GetAsync);
+                app.MapTopic(AanvraagTopics.Uitkomsten, DossierUitkomsten.Consume);
+            }
+            else
+            {
+                group.MapPost(CreateDossier.Route, CreateDossier.HandleAsync);
+                group.MapPost(ReassignDossier.Route, ReassignDossier.HandleAsync);
+            }
             return app;
         }
     }

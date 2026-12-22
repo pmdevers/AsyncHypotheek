@@ -30,6 +30,11 @@ topics=(
   "leningdeel-events"
   "leningdeel-errors"
   "leningdelen"
+  "dossier-verzoeken"
+  "dossier-uitkomsten"
+  "dossier-aanvragen"
+  "dossier-financieringsverzoeken"
+  "dossier-financieringsbeelden"
 )
 
 for topic in "${topics[@]}"; do

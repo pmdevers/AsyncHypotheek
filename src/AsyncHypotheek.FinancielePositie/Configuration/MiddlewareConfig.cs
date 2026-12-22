@@ -1,3 +1,4 @@
+using AsyncHypotheek.FinancielePositie.Features.Financieringen;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.FinancielePositie.Configuration;
@@ -8,6 +9,9 @@ public static class MiddlewareConfig
     {
         public WebApplication UseAppMiddleware()
         {
+            if (app.Configuration.GetValue<bool>("Aanvragen:Enabled"))
+                app.MapFinancieringen();
+
             app.MapHealthChecks("/ready", new() { Predicate = _ => true });
             app.MapHealthChecks("/startup", new() { Predicate = _ => true });
             app.MapHealthChecks("/liveness", new() { Predicate = _ => true });

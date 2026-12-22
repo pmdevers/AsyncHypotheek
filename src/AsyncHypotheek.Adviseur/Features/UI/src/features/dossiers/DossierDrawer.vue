@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import { useApi } from "@/features/auth/useApi"
 import { haalDossier } from "./api"
 import DossierOverdracht from "./DossierOverdracht.vue"
+import Financieringsacties from "./Financieringsacties.vue"
 import { datum, hypotheekgever } from "./formatteer"
 import { dossierStreamKey } from "./useDossierStream"
 import { useOverdrachtMelding } from "./useOverdrachtMelding"
@@ -123,6 +124,10 @@ function bijOvergedragen(naam: string) {
   sluit(false)
 }
 
+function toonVerzoek(verzoekId: string) {
+  void router.push({ name: "dossier-verzoek", params: { verzoekId } })
+}
+
 const velden = computed(() => {
   const d = dossier.value
   if (!d) return []
@@ -138,7 +143,7 @@ const velden = computed(() => {
 
 <template>
   <Sheet :open="true" @update:open="sluit">
-    <SheetContent side="right" class="p-6" data-testid="drawer" @close-auto-focus="focusTerug">
+    <SheetContent side="right" class="overflow-y-auto p-6" data-testid="drawer" @close-auto-focus="focusTerug">
       <SheetHeader class="p-0">
         <SheetTitle>{{ t("dossiers.detail.titel", { nummer: dossier?.dossiernummer ?? "" }).trim() }}</SheetTitle>
         <SheetDescription class="sr-only">{{ t("dossiers.detail.beschrijving") }}</SheetDescription>
@@ -191,6 +196,8 @@ const velden = computed(() => {
         :dossiernummer="dossier.dossiernummer"
         @overgedragen="bijOvergedragen"
       />
+      <Financieringsacties v-if="dossier && !laden && !verwijderd && !fout"
+        :key="dossier.dossierId" :dossier-id="dossier.dossierId" @verzoek="toonVerzoek" />
     </SheetContent>
   </Sheet>
 </template>

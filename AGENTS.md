@@ -7,6 +7,7 @@ Solution: `AsyncHypotheek.slnx`. Each domain service has `Configuration`, `Domai
 | --- | --- |
 | `src/AsyncHypotheek` | Main API/UI host (`Configuration/MiddlewareConfig.cs`) |
 | `src/AsyncHypotheek.FinancielePositie` | Domain service: Financieringen, Leningdelen |
+| `src/AsyncHypotheek.Aanvragen` | Domain service: Dossiers and offer submissions (greenfield) |
 | `src/AsyncHypotheek.Security` | Identity/security domain service (template for new domains) |
 | `src/AsyncHypotheek.Acceptant`, `.Adviseur`, `.Klant` | Portals |
 | `src/AsyncHypotheek.Shared` | Shared domain and feature code |
@@ -41,6 +42,7 @@ convention changes.
 - [0009](docs/architecture/decisions/0009-redis-pubsub-for-sse-fanout.md) Redis pub/sub fan-out for `EventChannel<T>` SSE
 - [0010](docs/architecture/decisions/0010-test-project-structure.md) Test project structure
 - [0011](docs/architecture/decisions/0011-docker-images-and-semver-pipeline.md) Docker images and semver pipeline
+- [0012](docs/architecture/decisions/0012-transactional-dossier-publication.md) Dossier submission, durable Kafka publication and retry
 
 # Flowchart maintenance
 

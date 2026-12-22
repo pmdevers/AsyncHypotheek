@@ -16,6 +16,7 @@ import HypotheekgeverKiezer from "@/features/hypotheekgevers/HypotheekgeverKieze
 import type { MedewerkerItem } from "@/features/medewerkers/api"
 import MedewerkerKiezer from "@/features/medewerkers/MedewerkerKiezer.vue"
 import { maakDossier, zorgVoorHypotheekgever, type NieuwDossierOpties } from "./nieuwDossier"
+import { maakVerzoeksleutel } from "./verzoeken"
 
 const props = defineProps<{ open: boolean; opties?: NieuwDossierOpties }>()
 const emit = defineEmits<{ "update:open": [open: boolean] }>()
@@ -37,6 +38,7 @@ const aangemaaktId = ref<string | null>(null)
 const wordtAangemaakt = ref(false)
 // A Hypotheekgever created in an earlier (failed) attempt is reused, never created twice.
 let gemaakteHypotheekgever: { sleutel: string; id: string } | null = null
+const verzoeksleutel = maakVerzoeksleutel()
 
 const regiseurStandaard = () =>
   session.sessie.value ? { id: session.sessie.value.subjectId, naam: session.sessie.value.name } : null
@@ -80,8 +82,16 @@ async function verstuur() {
     } else {
       hypotheekgeverId = hypotheekgever.value!.id
     }
-    const resultaat = await maakDossier(api, regiseur.value.id, hypotheekgeverId, props.opties)
-    if (resultaat.zichtbaar) {
+    const invoer = `${regiseur.value.id}:${hypotheekgeverId}`
+    const resultaat = await maakDossier(api, regiseur.value.id, hypotheekgeverId, {
+      ...props.opties,
+      request: verzoeksleutel.voor(invoer),
+    })
+    verzoeksleutel.bevestig(invoer)
+    if (resultaat.verzoekId) {
+      emit("update:open", false)
+      await router.push({ name: "dossier-verzoek", params: { verzoekId: resultaat.verzoekId } })
+    } else if (resultaat.zichtbaar) {
       emit("update:open", false)
       await router.push({ name: "dossier", params: { id: resultaat.dossierId } })
     } else {

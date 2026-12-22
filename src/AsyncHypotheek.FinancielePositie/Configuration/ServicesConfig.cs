@@ -1,5 +1,7 @@
 using AsyncHypotheek.Domain.Abstractions;
 using AsyncHypotheek.Features.Channels;
+using AsyncHypotheek.FinancielePositie.Features.Financieringen;
+using Confluent.Kafka;
 using MinimalKafka;
 using MinimalKafka.Serialization;
 
@@ -12,8 +14,12 @@ public static class ServiceConfigs
         public WebApplicationBuilder AddServiceConfigs()
         {
             builder.Services.AddOpenApi();
+            var aanvragenEnabled = builder.Configuration.GetValue<bool>("Aanvragen:Enabled");
             builder.Services.AddEventChannels(builder.Configuration, new ValueObjectJsonConverter());
             builder.Services.Configure<HostOptions>(options => options.ServicesStartConcurrently = false);
+            if (aanvragenEnabled)
+                builder.AddFinancieringen();
+
             builder.Services.Configure<KafkaOptions>(options =>
             {
                 var connectionString = builder.Configuration.GetConnectionString("kafka");
@@ -24,8 +30,32 @@ public static class ServiceConfigs
             {
                 config.WithConfiguration(builder.Configuration.GetSection("Kafka"));
                 config.WithJsonSerializer(configureSerializer: options => options.Converters.Add(new ValueObjectJsonConverter()));
-                config.WithClaimCheck();
+                if (aanvragenEnabled)
+                {
+                    config.WithGroupId("financiele-positie-aanvragen");
+                    config.WithAutoOffsetReset(AutoOffsetReset.Earliest);
+                }
+                else
+                {
+                    config.WithClaimCheck();
+                }
             });
+
+            if (aanvragenEnabled)
+            {
+                builder.Services.PostConfigure<KafkaOptions>(options =>
+                {
+                    var durable = new ProducerConfig
+                    {
+                        EnableIdempotence = true,
+                        Acks = Acks.All,
+                        MessageTimeoutMs = 10_000,
+                        EnableDeliveryReports = true
+                    };
+                    foreach (var (key, value) in durable)
+                        options.Producer[key] = value;
+                });
+            }
 
             return builder;
         }

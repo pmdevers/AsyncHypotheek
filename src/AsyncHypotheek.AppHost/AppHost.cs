@@ -1,27 +1,35 @@
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
+using AsyncHypotheek.Shared.Contracts.Aanvragen;
+using Microsoft.Extensions.Configuration;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Forwarder;
 using Yarp.ReverseProxy.Transforms;
 
 var builder = DistributedApplication.CreateBuilder(args);
+var aanvragenEnabled = builder.Configuration.GetValue<bool>("Aanvragen:Enabled");
+string DatabaseName(string name) => aanvragenEnabled ? $"{name}Greenfield" : name;
 
 var postgres = builder.AddPostgres("postgres")
     .WithPgAdmin(pgAdmin => pgAdmin.WithImageTag("9.20.0"));
-var appDb = postgres.AddDatabase("appdb", "AsyncHypotheek");
-var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
-var adviseurDb = postgres.AddDatabase("adviseurdb", "AsyncHypotheekAdviseur");
-var financieringsOpzetDb = postgres.AddDatabase("financieringsopzetdb", "AsyncHypotheekFinancieringsOpzet");
-var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
-var developerDb = postgres.AddDatabase("developerdb", "AsyncHypotheekDeveloper");
+if (aanvragenEnabled)
+    postgres.WithDataVolume("asynchypotheek-aanvragen-greenfield-postgres");
+var appDb = postgres.AddDatabase("appdb", DatabaseName("AsyncHypotheek"));
+var securityDb = postgres.AddDatabase("securitydb", DatabaseName("AsyncHypotheekSecurity"));
+var adviseurDb = postgres.AddDatabase("adviseurdb", DatabaseName("AsyncHypotheekAdviseur"));
+postgres.AddDatabase("financieringsopzetdb", DatabaseName("AsyncHypotheekFinancieringsOpzet"));
+var financielePositieDb = postgres.AddDatabase("financielepositiedb", DatabaseName("AsyncHypotheekFinancielePositie"));
+var developerDb = postgres.AddDatabase("developerdb", DatabaseName("AsyncHypotheekDeveloper"));
 
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();
+if (aanvragenEnabled)
+    redis.WithDataVolume("asynchypotheek-aanvragen-greenfield-redis");
 
 var kafka = builder.AddRedPanda("kafka")
     .WithImage("redpandadata/redpanda", "v24.2.5")
     .WithImageRegistry("docker.io")
-    .WithDataVolume("asynchypotheek-redpanda-v24-data")
+    .WithDataVolume(aanvragenEnabled ? "asynchypotheek-aanvragen-greenfield-redpanda" : "asynchypotheek-redpanda-v24-data")
     .WithConsole(console => console
         .WithImage("redpandadata/console", "v2.7.2")
         .WithImageRegistry("docker.io"));
@@ -30,12 +38,14 @@ var kafka = builder.AddRedPanda("kafka")
 string[] topics =
 [
     "user-events", "user-errors", "users",
-    "dossier-events", "dossier-errors", "dossiers",
+    "dossier-events", "dossier-errors", AanvraagTopics.Dossiers,
     "document-events", "document-errors", "documents",
     "medewerker-events", "medewerker-errors", "medewerkers",
     "hypotheekgever-events", "hypotheekgever-errors", "hypotheekgevers",
     "financiering-events", "financiering-errors", "financiering",
     "leningdeel-events", "leningdeel-errors", "leningdelen",
+    AanvraagTopics.Verzoeken, AanvraagTopics.Uitkomsten, AanvraagTopics.Aanvragen,
+    AanvraagTopics.Financieringsverzoeken, AanvraagTopics.Financieringsbeelden,
 ];
 
 // dossier-events has a fixed partition count: the Dossiernummer embeds partition and offset,
@@ -54,7 +64,7 @@ var kafkaInit = builder.AddContainer("kafka-init", "redpandadata/redpanda", "v24
     .WithArgs("-c", $"until rpk cluster info --brokers kafka:29092 >/dev/null 2>&1; do sleep 2; done; {createTopics}")
     .WaitFor(kafka);
 
-builder.AddDotnetProject("async-hypotheek", "../AsyncHypotheek/AsyncHypotheek.csproj")
+var hypotheek = builder.AddDotnetProject("async-hypotheek", "../AsyncHypotheek/AsyncHypotheek.csproj")
     .WithReference(appDb)
     .WithReference(redis)
     .WithReference(kafka)
@@ -105,7 +115,7 @@ var klant = builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypo
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj")
+var financielePositie = builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj")
     .WithReference(financielePositieDb)
     .WithReference(redis)
     .WithReference(kafka)
@@ -113,6 +123,24 @@ builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePosi
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
+
+if (aanvragenEnabled)
+{
+    var aanvragenDb = postgres.AddDatabase("aanvragendb", "AsyncHypotheekAanvragen");
+    builder.AddDotnetProject("aanvragen", "../AsyncHypotheek.Aanvragen/AsyncHypotheek.Aanvragen.csproj")
+        .WithReference(aanvragenDb)
+        .WithReference(kafka)
+        .WithEnvironment("Aanvragen__InitializeDatabase", "true")
+        .WithHttpHealthCheck("/ready")
+        .WaitFor(aanvragenDb)
+        .WaitFor(kafka)
+        .WaitForCompletion(kafkaInit);
+
+    hypotheek.WithEnvironment("Aanvragen__Enabled", "true");
+    adviseur.WithEnvironment("Aanvragen__Enabled", "true");
+    financielePositie.WithEnvironment("Aanvragen__Enabled", "true")
+        .WithEnvironment("Aanvragen__InitializeDatabase", "true");
+}
 
 // Single browser origin (ADR 0001). Portal and API paths are forwarded unchanged.
 // YARP adds X-Forwarded-For/Proto/Host/Prefix by default; backends only see the real

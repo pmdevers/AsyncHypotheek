@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPublishable>true</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MinimalKafka" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <ProjectReference Include="..\AsyncHypotheek.Shared\AsyncHypotheek.Shared.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.ServiceDefaults\AsyncHypotheek.ServiceDefaults.csproj" />
+  </ItemGroup>
+</Project>

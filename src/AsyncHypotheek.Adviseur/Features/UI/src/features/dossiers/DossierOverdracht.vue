@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from "vue"
 import { useI18n } from "vue-i18n"
+import { useRouter } from "vue-router"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -10,6 +11,7 @@ import { ApiError } from "@/lib/api"
 import { useApi } from "@/features/auth/useApi"
 import { useSession } from "@/features/auth/useSession"
 import { draagDossierOver, zoekMedewerkers } from "./api"
+import { maakVerzoeksleutel } from "./verzoeken"
 import type { Medewerker } from "./types"
 
 const props = defineProps<{ dossierId: string; dossiernummer: string }>()
@@ -18,6 +20,7 @@ const emit = defineEmits<{ overgedragen: [naam: string] }>()
 const zoekVertraging = 300
 
 const { t } = useI18n()
+const router = useRouter()
 const api = useApi()
 const session = useSession()
 
@@ -32,6 +35,7 @@ const fout = ref<unknown>(null)
 let volgnummer = 0
 let controller: AbortController | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
+const verzoeksleutel = maakVerzoeksleutel()
 
 // Only the current Regiseur can see (and reassign) the Dossier, so that is the signed-in Medewerker.
 const kandidaten = computed(() => resultaten.value.filter((m) => m.id !== session.sessie.value?.subjectId))
@@ -86,8 +90,16 @@ async function bevestig() {
   bezig.value = true
   fout.value = null
   try {
-    await draagDossierOver(api, props.dossierId, doel.id)
-    emit("overgedragen", doel.naam)
+    const invoer = `${props.dossierId}:${doel.id}`
+    const antwoord = await draagDossierOver(api, props.dossierId, doel.id, verzoeksleutel.voor(invoer))
+    verzoeksleutel.bevestig(invoer)
+    if (antwoord.verzoekId) {
+      // The removal SSE may already have unmounted this form before the receipt arrives.
+      if (router.currentRoute.value.params.id === props.dossierId)
+        await router.push({ name: "dossier-verzoek", params: { verzoekId: antwoord.verzoekId } })
+    } else {
+      emit("overgedragen", doel.naam)
+    }
   } catch (error) {
     fout.value = error
   } finally {

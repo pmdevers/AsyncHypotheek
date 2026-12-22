@@ -17,6 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AsyncHypotheek.Aanvragen\AsyncHypotheek.Aanvragen.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.FinancielePositie\AsyncHypotheek.FinancielePositie.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.FinancieringsOpzet\AsyncHypotheek.FinancieringsOpzet.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Security\AsyncHypotheek.Security.csproj" />

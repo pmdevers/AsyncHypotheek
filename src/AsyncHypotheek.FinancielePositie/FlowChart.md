@@ -1,55 +1,35 @@
-# FinancielePositie: HTTP endpoints and Kafka consumers
+# Financiële Positie: financieringsbevestiging
 
-Routes, consumers and projectors registered by `Configuration/MiddlewareConfig.cs`
-and `Features/Leningdelen/Feature.cs`. Kafka processing is asynchronous; an
-accepted HTTP request does not mean projection has completed. Services
-communicate only through Kafka (ADR 0001); this service has no outgoing HTTP calls.
+`Program.cs` roept `AddServiceConfigs` en `UseAppMiddleware` aan. De Kafka-stroom
+in `Features/Financieringen/Feature.cs` is alleen actief met `Aanvragen:Enabled`.
 
 ```mermaid
 flowchart LR
-    Client["HTTP client"]
+    subgraph Financieringen["Financieringen (Aanvragen:Enabled)"]
+        Verzoeken@{ shape: h-cyl, label: "dossier-financieringsverzoeken" }
+        Consumer["Consumer: valideer envelop en volledige financieringsopzet"]
+        Db[("PostgreSQL / financielepositiedb: dossierbinding, versie en publicatiestatus")]
+        Relay["BevestigingenPubliceren"]
+        Beelden@{ shape: h-cyl, label: "dossier-financieringsbeelden" }
 
-    subgraph Leningdelen["Leningdelen"]
-        LCreate["POST /api/leningdelen/"]
-        LGet["GET /api/leningdelen/{leningdeelId:guid}"]
-        LRealtime["GET /api/leningdelen/{leningdeelId:guid}/realtime (SSE)"]
-        LEvents@{ shape: h-cyl, label: "leningdeel-events" }
-        LProjector["LeningdeelProjector (consumer)"]
-        LState@{ shape: h-cyl, label: "leningdelen" }
-        LErrors@{ shape: h-cyl, label: "leningdeel-errors" }
-        LConsumer["Leningdelen state consumer"]
-        LChannel["EventChannel&lt;Leningdeel&gt;"]
-        LStore["Leningdeel aggregate store"]
-        LRepo["Leningdeel repository lookup"]
-        LDb[("PostgreSQL / AsyncHypotheekFinancielePositie")]
-
-        LCreate -->|"LeningdeelCreated after validation"| LEvents
-        LProjector --> LEvents
-        LProjector -->|"state"| LState
-        LProjector -->|"error"| LErrors
-        LProjector <--> LStore <--> LDb
-        LGet --> LRepo --> LDb
-        LRealtime -->|"filter by leningdeelId"| LChannel --> LConsumer --> LState
+        Verzoeken -->|"FinancieringVoorDossier; sleutel: FinancieringId"| Consumer
+        Consumer -->|"eenmalig vastleggen"| Db
+        Db <-->|"lees wachtende bevestiging; markeer na Kafka-ack"| Relay
+        Relay -->|"BevestigdeFinanciering; sleutel: FinancieringId"| Beelden
     end
-
-    Client --> LCreate & LGet & LRealtime
 ```
 
-- Other HTTP handling: `/ready`, `/startup`, `/liveness`, and `/health` (any
-  method); `/alive` is development-only. OpenAPI
-  (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are available in
-  development or testing.
-- Leningdeel creation validates the request and produces an event without
-  checking that the financiering exists (no cross-service HTTP, ADR 0001);
-  acceptance does not guarantee projection has completed.
-- The separate database is migrated at startup. No consumer is registered for
-  `leningdeel-errors`.
-- The leningdelen feature does not update the Financiering aggregate's
-  `Leningdelen` collection in the main service.
-- SSE channels buffer at most 100 messages per subscriber and drop the oldest
-- `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
-  messages when full; SSE is not a durable history. Projection storage and
-  state-topic publication are not proven atomic, so a realtime update may be
-  missed.
-- Leningdeel routes follow the existing unauthenticated service configuration
-  and need access control.
+- Aanvragen produceert de verzoeken en leest de bevestigingen. Toegang tot de
+  topics moet bij de broker worden beperkt tot vertrouwde services. Er is geen
+  HTTP-verkeer tussen de services.
+- Een ongeldige envelop, een onvolledige opzet of een conflicterende binding
+  leidt niet tot een nieuwe bevestiging. Een herhaald verzoek wijzigt niets en
+  plant geen nieuwe publicatie. Er is geen foutentopic of intrekkingsverzoek.
+- De consument commit de Kafka-offset pas na verwerking. De bevestiging en
+  publicatie-intentie staan in dezelfde rij; de relay probeert na uitval
+  opnieuw. Na een Kafka-ack maar vóór de databasecommit is een duplicaat
+  mogelijk, met dezelfde `FinancieringId`, `Bronversie` en inhoud.
+- HTTP: `/ready`, `/startup`, `/liveness` en `/health`; `/alive` is
+  development-only. OpenAPI (`GET /openapi/{documentName}.json`) en Scalar
+  (`/openapi`) zijn beschikbaar in Development en Testing. Er zijn geen
+  financieringsroutes.

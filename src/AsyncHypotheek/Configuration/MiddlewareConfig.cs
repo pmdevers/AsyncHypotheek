@@ -36,7 +36,8 @@ public static class MiddlewareConfig
             app.MapDefaultEndpoints();
 
             app.MapAntiForgery();
-            app.MapDossiers();
+            if (!app.Configuration.GetValue<bool>("Aanvragen:Enabled"))
+                app.MapDossiers();
             app.MapDocuments();
             app.MapMedewerkers();
             app.MapHypotheekgevers();

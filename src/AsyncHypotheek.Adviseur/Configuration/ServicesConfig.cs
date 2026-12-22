@@ -41,6 +41,17 @@ public static class ServiceConfigs
             services.AddMinimalKafka(config =>
             {
                 config.WithConfiguration(builder.Configuration.GetSection("Kafka"));
+                if (builder.Configuration.GetValue<bool>(DossierVerzoeken.EnabledKey))
+                {
+                    config.WithConfiguration(options =>
+                    {
+                        options.Producer["acks"] = "all";
+                        options.Producer["enable.idempotence"] = "true";
+                        options.Consumer["group.id"] = builder.Configuration["Kafka:Consumer:group.id"]
+                            ?? "asynchypotheek-adviseur-aanvragen";
+                        options.Consumer["auto.offset.reset"] = "earliest";
+                    });
+                }
                 config.WithJsonSerializer(configureSerializer: x =>
                 {
                     x.Converters.Add(new ValueObjectJsonConverter());

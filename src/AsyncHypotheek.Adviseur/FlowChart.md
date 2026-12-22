@@ -13,16 +13,40 @@ flowchart LR
     Api --> Me["GET /api/me"]
     Api --> ListD["GET /api/dossiers?zoek&sorteer&status&pagina&grootte"] & GetD["GET /api/dossiers/{id}"] & Stream["GET /api/dossiers/stream (SSE)"]
     Api --> PostD["POST /api/dossiers"] & PostR["POST /api/dossiers/{id}/regiseur"] & PostH["POST /api/hypotheekgevers"] & ListH["GET /api/hypotheekgevers?zoek"] & ListM["GET /api/medewerkers?zoek"]
-    PostD -->|"DossierCreated, key DossierId"| DEv[["Kafka dossier-events"]]
-    PostR -->|"WijzigRegiseur, key DossierId"| DEv
+    DEv@{ shape: h-cyl, label: "dossier-events" }
+    HEv@{ shape: h-cyl, label: "hypotheekgever-events" }
+    PostD -->|"legacy: DossierCreated, key DossierId"| DEv
+    PostR -->|"legacy: WijzigRegiseur, key DossierId"| DEv
     PostR -.->|"own Dossier (RegiseurId = sub) and target exists"| Pg
-    PostH -->|"HypotheekgeverCreated, key HypotheekgeverId"| HEv[["Kafka hypotheekgever-events"]]
+    PostH -->|"HypotheekgeverCreated, key HypotheekgeverId"| HEv
     PostD -.->|"exists check: Regiseur, Hypotheekgever"| Pg
+    subgraph Aanvragen["Greenfield only: Aanvragen:Enabled"]
+        Koppel["POST /api/dossiers/{id}/financieringen"]
+        Offerte["POST /api/dossiers/{id}/offerte-aanvragen"]
+        Voorbereid["POST /api/dossiers/{id}/financieringen/voorbereiden"]
+        Beschikbaar["GET /api/dossiers/aanvragen"]
+        Resultaat["GET /api/dossiers/verzoeken/{verzoekId}"]
+        Verstuur["DossierVerzoeken: ActorId from verified sub"]
+        Verzoeken@{ shape: h-cyl, label: "dossier-verzoeken" }
+        Uitkomsten@{ shape: h-cyl, label: "dossier-uitkomsten" }
+        Projectie["DossierUitkomsten consumer"]
+        UitkomstStore[("Redis outcome projection")]
+        Koppel & Offerte & Voorbereid --> Verstuur
+        Verstuur -->|"DossierVerzoek, key DossierId; ack before 202"| Verzoeken
+        Uitkomsten -->|"DossierUitkomst, key VerzoekId"| Projectie --> UitkomstStore
+        Resultaat -->|"ActorId = sub and VerzoekId"| UitkomstStore
+    end
+    PostD & PostR -->|"greenfield"| Verstuur
+    Api --> Beschikbaar & Koppel & Offerte & Voorbereid & Resultaat
     ListH & ListM --> Pg
     ListD & GetD -->|"RegiseurId = sub (IRegiseurContext)"| Pg[("Postgres adviseurdb: dossiers, medewerker_namen, hypotheekgever_namen")]
-    Topics -->|"after commit: publish (new Regiseur; old Regiseur too on WijzigRegiseur)"| Redis[("Redis pub/sub EventChannel&lt;DossierWijziging&gt;")]
+    Dossiers@{ shape: h-cyl, label: "dossiers" }
+    Medewerkers@{ shape: h-cyl, label: "medewerkers" }
+    Hypotheekgevers@{ shape: h-cyl, label: "hypotheekgevers" }
+    Dossiers & Medewerkers & Hypotheekgevers --> Topics["Dossier read-model consumers"]
+    Topics -->|"after commit: publish (new Regiseur; old Regiseur too on handover)"| Redis["Redis pub/sub EventChannel&lt;DossierWijziging&gt;"]
     Redis -->|"filter RegiseurId = sub; heartbeat 20 s; end at JWT exp"| Stream
-    Topics["Kafka state topics: dossiers, medewerkers, hypotheekgevers"] -->|"idempotent upsert by id"| Pg
+    Topics -->|"upsert by id"| Pg
     Api -.->|"JWT signature check"| Cache[("JWKS key cache")]
     Cache -.->|"timer / unknown kid, rate-limited"| Security["Security GET /.well-known/jwks.json"]
 ```
@@ -58,7 +82,32 @@ flowchart LR
   gives 400 `ongeldige_status` / `ongeldige_sortering` / `ongeldige_paginering`.
 - Hypotheekgever names (`Voornaam`/`Achternaam`) and `HypotheekgeverId` on the Dossier state are now produced by the
   main API (#31) and read by the local state contracts.
-- Create (decision ticket #32, issue #34; the main API is not called, ADR 0001):
+- Greenfield mode (`Aanvragen:Enabled=true` at startup) replaces only the two legacy dossier POST handlers
+  and adds the financing and offer POSTs shown above. Dossier GET, SSE and the `dossiers` wire shape are unchanged.
+  - Create still takes `{regiseurId, hypotheekgeverId}`; handover takes `{regiseurId}`. Linking and requesting
+    an offer both take `{financieringId}`. The technical preparation POST takes
+    `{opzet: {totaalTeFinancieren, leningdelen}}`; the financing ID is derived from the server-namespaced
+    request ID and returned in the successful outcome. Preparation queues a request for confirmation; it does not confirm or link
+    the financing itself.
+  - The portal validates input shape only. Aanvragen owns dossier access, source availability and the business
+    decision. A broker-confirmed 202 (producer `acks=all`, idempotence enabled) is **not** business success.
+    `Location` remains `/api/dossiers/{id}`; the response carries `{dossierId, verzoekId}` plus `regiseurId`
+    for handover. On unconfirmed delivery, clients receive `503` and should retry with the same `Idempotency-Key`.
+    Use a fresh UUID key per logical action and reuse it only for identical input. Without a key, a retry is a new
+    request. Adviseur derives actor-scoped request IDs; the Aanvragen writer deduplicates by that ID, including
+    when retries arrive before the first outcome. This is not exactly-once Kafka delivery.
+  - `GET /api/dossiers/verzoeken/{verzoekId}` returns only the outcome fields (no actor or dossier snapshot),
+    with `Cache-Control: no-store`; absent or foreign results both return `404`. The owner is the verified
+    original requester, even if the dossier was handed over. The UI polls this endpoint on
+    `/adviseur/verzoeken/{verzoekId}`, independently of GET/SSE dossier visibility.
+  - Outcomes are projected to shared Redis without a TTL. Use a dedicated persistent greenfield Redis data
+    volume (Aspire: `redis.WithDataVolume("asynchypotheek-aanvragen-greenfield-redis")`, with a short snapshot
+    interval or AOF if required). After Redis loss or rollback, stop Adviseur replicas, reset **only**
+    `dossier-uitkomsten` offsets for the Adviseur consumer group (default `asynchypotheek-adviseur-aanvragen`)
+    to the earliest retained offsets, and restart them. Redelivery rewrites the same outcome. For complete
+    recovery keep the full outcome history in Kafka, e.g. a compact-only topic keyed by `VerzoekId`.
+    No new Adviseur migration is needed. The topics and downstream writers must be provisioned separately.
+- Legacy dossier writes (`Aanvragen:Enabled=false`, the default; the main API is not called, ADR 0001):
   - `POST /api/dossiers` body `{regiseurId, hypotheekgeverId}` produces `DossierCreated(RegiseurId, AangemaaktOp, HypotheekgeverId)`
     (locally redeclared, PascalCase JSON, ids as GUID strings) to `dossier-events`, key = new `DossierId`, and answers
     202 `{dossierId}` with `Location /api/dossiers/{id}`. `AangemaaktOp` is `TimeProvider` now in Europe/Amsterdam (UTC if the

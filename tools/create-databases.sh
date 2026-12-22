@@ -22,6 +22,7 @@ databases=(
     AsyncHypotheekFinancieringsOpzet
     AsyncHypotheekAdviseur
     AsyncHypotheekDeveloper
+    AsyncHypotheekAanvragen
 )
 
 for db in "${databases[@]}"; do
