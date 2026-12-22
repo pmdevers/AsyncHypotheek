@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils"
 import { useApi } from "@/features/auth/useApi"
 import { useSession } from "@/features/auth/useSession"
 import DossierDrawer from "./DossierDrawer.vue"
+import NieuwDossierSheet from "./NieuwDossierSheet.vue"
 import { datum, hypotheekgever } from "./formatteer"
 import { pasEventToe } from "./liveUpdates"
 import {
@@ -37,6 +38,7 @@ import { leesZoekopdracht, schrijfQuery } from "./zoekopdracht"
 import { dossierstatussen, standaardGrootte, type DossierRij, type DossierZoekopdracht, type Sortering } from "./types"
 
 const zoekVertraging = 300
+const nieuwOpen = ref(false)
 const skeletonRijen = 5
 
 const { t } = useI18n()
@@ -170,7 +172,10 @@ function openen(rij: DossierRij) {
   <section class="flex flex-col gap-4">
     <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="text-xl font-semibold">{{ t("dossiers.titel") }}</h1>
-      <VerbindingsStatus :status="stream.status.value" @opnieuw="stream.opnieuw" />
+      <div class="flex items-center gap-4">
+        <VerbindingsStatus :status="stream.status.value" @opnieuw="stream.opnieuw" />
+        <Button data-testid="nieuw-dossier-knop" @click="nieuwOpen = true">{{ t("nieuwDossier.knop") }}</Button>
+      </div>
     </div>
 
     <Alert v-if="overdrachtMelding.naam.value" role="status" data-testid="overdracht-melding">
@@ -311,5 +316,7 @@ function openen(rij: DossierRij) {
 
     <!-- Child route: the Dossier drawer renders here. -->
     <RouterView />
+
+    <NieuwDossierSheet v-model:open="nieuwOpen" />
   </section>
 </template>
