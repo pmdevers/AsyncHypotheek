@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:0000
+@userId = jane@example.com
+
+### Health
+GET {{baseUrl}}/health
+
+### Liveness
+GET {{baseUrl}}/alive
+
+### Readiness
+GET {{baseUrl}}/ready
+
+### Startup
+GET {{baseUrl}}/startup
+
+### Detailed liveness
+GET {{baseUrl}}/liveness
+
+### Get user
+GET {{baseUrl}}/api/users/{{userId}}

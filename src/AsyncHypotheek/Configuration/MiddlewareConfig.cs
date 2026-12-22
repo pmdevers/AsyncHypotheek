@@ -41,7 +41,6 @@ public static class MiddlewareConfig
             app.MapMedewerkers();
             app.MapHypotheekgevers();
             app.MapFinancieringen();
-
             return app;
         }
     }

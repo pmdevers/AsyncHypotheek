@@ -24,6 +24,7 @@
     <File Path="NuGet.config" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/AsyncHypotheek.Developer/AsyncHypotheek.Developer.csproj" />
     <Project Path="src/AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj" />
     <Project Path="src/AsyncHypotheek.FinancieringsOpzet/AsyncHypotheek.FinancieringsOpzet.csproj" />
     <Project Path="src/AsyncHypotheek.Security/AsyncHypotheek.Security.csproj" />
@@ -32,6 +33,7 @@
   <Folder Name="/test/">
     <Project Path="test/AsyncHypotheek.Acceptant.Tests/AsyncHypotheek.Acceptant.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Adviseur.Tests/AsyncHypotheek.Adviseur.Tests.csproj" />
+    <Project Path="test/AsyncHypotheek.Developer.Tests/AsyncHypotheek.Developer.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.FinancielePositie.Tests/AsyncHypotheek.FinancielePositie.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.FinancieringsOpzet.Tests/AsyncHypotheek.FinancieringsOpzet.Tests.csproj" />
     <Project Path="test/AsyncHypotheek.Klant.Tests/AsyncHypotheek.Klant.Tests.csproj" />

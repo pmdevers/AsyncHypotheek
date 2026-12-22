@@ -27,4 +27,10 @@ public static partial class Logger
         Message = "Invite for {User}: POST /auth/password with token {Token}")]
     public static partial void InviteIssuedForDevelopment(this ILogger logger, string user, string token);
 
+    [LoggerMessage(
+        EventId = 1005,
+        Level = LogLevel.Information,
+        Message = "Development password synchronized for {User}")]
+    public static partial void PasswordSynchronized(this ILogger logger, string user);
+
 }

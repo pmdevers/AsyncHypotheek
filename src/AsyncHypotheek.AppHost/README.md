@@ -43,6 +43,11 @@ start; the migration recreates the schema on startup. The `adviseur` consumers
 upsert idempotently, so replays are safe. Include it in "Reset dev data" above
 when resetting Postgres.
 
+The Developer workflow read model lives in `developerdb`
+(`AsyncHypotheekDeveloper`) and is rebuilt from the Developer service's
+migrations. It observes medewerker and user event/error topics and produces
+`medewerker-events`.
+
 ## Gateway (single origin)
 
 The `gateway` resource (`Aspire.Hosting.Yarp` `AddYarp`, runs as a container) is
@@ -54,6 +59,8 @@ It does not carry service-to-service traffic.
 | --- | --- | --- |
 | SSE | any path with `Accept: text/event-stream` (order -1) | `adviseur` |
 | Auth | `/auth/{**catch-all}` (prefix kept) | `security` |
+| Developer API | `/api/developer/{**catch-all}` | `developer` |
+| Developer UI | `/developer/{**catch-all}` | `developer` |
 | Default | `/{**catch-all}` (`/api/*`, UI) | `adviseur` |
 
 The SSE route disables response buffering, uses a 5 minute activity timeout

@@ -140,7 +140,6 @@ flowchart LR
     FRepo --> DB
     DocStore <--> DB
     DocRepo --> DB
-
     Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DAddFin & DOffer & DGet & DRealtime
@@ -157,8 +156,8 @@ flowchart LR
   SSE endpoints.
 - `DossierCreated` is produced by Adviseur (`POST /api/dossiers`); the main API has no create route. `DossierProjector` (hand-written, not generated, because it needs the record position) issues the Dossiernummer `{jaar}-{partitie+1}-{offset+1:D6}` from `KafkaContext.Partition`/`Offset` of the `DossierCreated` record on `dossier-events` (jaar from `AangemaaktOp`, Europe/Amsterdam). Deterministic on replay, unique per topic, gaps accepted. `dossier-events` has 6 partitions and the count must not change; topic recreation renumbers. The unique index on `Dossiernummer` stays as safety net. The event carries `HypotheekgeverId`, which the projector copies onto the Dossier state (`dossiers` topic).
 - `POST /api/hypotheekgevers/` takes `Voornaam`/`Achternaam`; they travel in `HypotheekgeverCreated` and the `hypotheekgevers` state topic (additive: nullable, so older events/state still deserialize).
-- No consumers are registered for `medewerker-errors`, `document-errors`,
-  `dossier-errors`, or `aanvragen`.
+- No consumers are registered for `document-errors`, `dossier-errors`, or
+  `aanvragen`.
 - Document upload antiforgery validation is disabled in development and testing.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
 - `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.

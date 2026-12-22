@@ -21,6 +21,7 @@
     <ProjectReference Include="..\AsyncHypotheek.FinancieringsOpzet\AsyncHypotheek.FinancieringsOpzet.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Security\AsyncHypotheek.Security.csproj" />
     <ProjectReference Include="..\AsyncHypotheek\AsyncHypotheek.csproj" />
+    <ProjectReference Include="..\AsyncHypotheek.Developer\AsyncHypotheek.Developer.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Acceptant\AsyncHypotheek.Acceptant.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Adviseur\AsyncHypotheek.Adviseur.csproj" />
     <ProjectReference Include="..\AsyncHypotheek.Klant\AsyncHypotheek.Klant.csproj" />

@@ -13,6 +13,7 @@ var securityDb = postgres.AddDatabase("securitydb", "AsyncHypotheekSecurity");
 var adviseurDb = postgres.AddDatabase("adviseurdb", "AsyncHypotheekAdviseur");
 var financieringsOpzetDb = postgres.AddDatabase("financieringsopzetdb", "AsyncHypotheekFinancieringsOpzet");
 var financielePositieDb = postgres.AddDatabase("financielepositiedb", "AsyncHypotheekFinancielePositie");
+var developerDb = postgres.AddDatabase("developerdb", "AsyncHypotheekDeveloper");
 
 var redis = builder.AddRedis("redis")
     .WithRedisInsight();
@@ -58,6 +59,15 @@ builder.AddDotnetProject("async-hypotheek", "../AsyncHypotheek/AsyncHypotheek.cs
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(appDb)
+    .WaitFor(redis)
+    .WaitFor(kafka)
+    .WaitForCompletion(kafkaInit);
+
+var developer = builder.AddDotnetProject("developer", "../AsyncHypotheek.Developer/AsyncHypotheek.Developer.csproj")
+    .WithReference(developerDb)
+    .WithReference(redis)
+    .WithReference(kafka)
+    .WaitFor(developerDb)
     .WaitFor(redis)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
@@ -120,6 +130,14 @@ builder.AddYarp("gateway")
                 ActivityTimeout = TimeSpan.FromMinutes(5),
             });
 
+        var developerCluster = yarp.AddCluster(developer);
+        var developerSseCluster = yarp.AddCluster(developer)
+            .WithForwarderRequestConfig(new ForwarderRequestConfig
+            {
+                AllowResponseBuffering = false,
+                ActivityTimeout = TimeSpan.FromMinutes(5),
+            });
+
         yarp.AddRoute("/{**catch-all}", sseCluster)
             .WithMatchHeaders(new RouteHeader
             {
@@ -133,6 +151,25 @@ builder.AddYarp("gateway")
             .WithTransformResponseHeader("X-Accel-Buffering", "no", append: false, ResponseCondition.Always);
 
         yarp.AddRoute("/auth/{**catch-all}", security);
+        yarp.AddRoute("/api/developer/workflows/realtime", developerSseCluster)
+            .WithMatchHeaders(new RouteHeader
+            {
+                Name = "Accept",
+                Values = ["text/event-stream"],
+                Mode = HeaderMatchMode.Contains,
+            })
+            .WithOrder(-2)
+            .WithTransformRequestHeaderRemove("Accept-Encoding")
+            .WithTransformResponseHeader("Cache-Control", "no-cache", append: false, ResponseCondition.Always)
+            .WithTransformResponseHeader("X-Accel-Buffering", "no", append: false, ResponseCondition.Always);
+        yarp.AddRoute("/api/developer/{**catch-all}", developerCluster)
+            .WithOrder(-2);
+        yarp.AddRoute("/developer", developerCluster)
+            .WithTransformPathRemovePrefix("/developer")
+            .WithOrder(-2);
+        yarp.AddRoute("/developer/{**catch-all}", developerCluster)
+            .WithTransformPathRemovePrefix("/developer")
+            .WithOrder(-2);
         yarp.AddRoute("/{**catch-all}", adviseur);
     });
 

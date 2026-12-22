@@ -1276,6 +1276,23 @@
           "Serilog.Sinks.Console": "[6.1.1, )"
         }
       },
+      "asynchypotheek.developer": {
+        "type": "Project",
+        "dependencies": {
+          "AsyncHypotheek.ServiceDefaults": "[1.0.0, )",
+          "AsyncHypotheek.Shared": "[1.0.0, )",
+          "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
+          "Microsoft.Extensions.FileProviders.Embedded": "[11.0.0, )",
+          "Microsoft.OpenApi": "[2.13.1, )",
+          "MinimalKafka": "[0.19.0-alpha002, )",
+          "MinimalKafka.Dashboard": "[0.19.0-alpha002, )",
+          "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.4, )",
+          "Scalar.AspNetCore": "[3.0.1, )",
+          "Serilog.Extensions.Logging": "[10.0.0, )",
+          "Serilog.Settings.Configuration": "[10.0.1, )",
+          "Serilog.Sinks.Console": "[6.1.1, )"
+        }
+      },
       "asynchypotheek.financielepositie": {
         "type": "Project",
         "dependencies": {

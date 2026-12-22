@@ -1,10 +1,11 @@
+using Confluent.Kafka;
 using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Security.Features.Users;
 using AsyncHypotheek.Security.Tests.Support;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.FileProviders;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using MinimalKafka;
 
 namespace AsyncHypotheek.Security.Tests.Features.Users;
 
@@ -12,18 +13,21 @@ public class ProvisionAdviseurTests
 {
     private static readonly MedewerkerState Jane = new(Guid.NewGuid(), "Jane", "Jansen", "Jane@Example.com");
 
-    private sealed class Environment(string name) : IHostEnvironment
-    {
-        public string EnvironmentName { get; set; } = name;
-        public string ApplicationName { get; set; } = "Security";
-        public string ContentRootPath { get; set; } = "/";
-        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
-    }
-
     private static Task Provision(IdentityHarness h, RecordingProducer producer, MedewerkerState medewerker)
         => ProvisionAdviseur.HandleAsync(
             producer, h.Db, new PasswordTokenService(h.Db, h.Time, Microsoft.Extensions.Options.Options.Create(h.Options)),
-            new Environment("Production"), NullLogger<MedewerkerState>.Instance, medewerker, CancellationToken.None);
+            NullLogger<MedewerkerState>.Instance, medewerker, Context(producer), CancellationToken.None);
+
+    private static KafkaContext Context(RecordingProducer producer)
+        => new(
+            new ConsumeResult<byte[], byte[]>
+            {
+                Topic = ProvisionAdviseur.Topic,
+                Message = new Message<byte[], byte[]> { Headers = new Headers() },
+            },
+            producer,
+            new ServiceCollection().BuildServiceProvider(),
+            CancellationToken.None);
 
     [Test]
     public async Task CreatesAdviseurWithoutPasswordAndInvitesWithHashedToken()
