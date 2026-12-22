@@ -38,7 +38,9 @@ public static class ProvisionAdviseur
             return;
 
         var name = $"{medewerker.Voornaam} {medewerker.Achternaam}".Trim();
-        var headers = new KafkaHeaders(kafkaContext.Headers);
+        var headers = new KafkaHeaders();
+        if (kafkaContext.Headers.Get("x-correlation-id") is { } correlationId)
+            headers.Set("x-correlation-id", correlationId);
         await producer.ProduceAsync(UserProjector.EventsTopic, key,
             new UserCreated(medewerker.Id, name, null), headers: headers, cancellationToken: cancellationToken);
 

@@ -1,3 +1,4 @@
+using System.Text;
 using Confluent.Kafka;
 using AsyncHypotheek.Security.Domain;
 using AsyncHypotheek.Security.Features.Users;
@@ -13,21 +14,44 @@ public class ProvisionAdviseurTests
 {
     private static readonly MedewerkerState Jane = new(Guid.NewGuid(), "Jane", "Jansen", "Jane@Example.com");
 
-    private static Task Provision(IdentityHarness h, RecordingProducer producer, MedewerkerState medewerker)
+    private static Task Provision(IdentityHarness h, RecordingProducer producer, MedewerkerState medewerker,
+        Headers? headers = null)
         => ProvisionAdviseur.HandleAsync(
             producer, h.Db, new PasswordTokenService(h.Db, h.Time, Microsoft.Extensions.Options.Options.Create(h.Options)),
-            NullLogger<MedewerkerState>.Instance, medewerker, Context(producer), CancellationToken.None);
+            NullLogger<MedewerkerState>.Instance, medewerker, Context(producer, headers), CancellationToken.None);
 
-    private static KafkaContext Context(RecordingProducer producer)
+    private static KafkaContext Context(RecordingProducer producer, Headers? headers)
         => new(
             new ConsumeResult<byte[], byte[]>
             {
                 Topic = ProvisionAdviseur.Topic,
-                Message = new Message<byte[], byte[]> { Headers = new Headers() },
+                Message = new Message<byte[], byte[]> { Headers = headers ?? new Headers() },
             },
             producer,
             new ServiceCollection().BuildServiceProvider(),
             CancellationToken.None);
+
+    [Test]
+    public async Task ProvisioningPropagatesCorrelationButNotTheSourceEventType()
+    {
+        using var h = new IdentityHarness();
+        var producer = new RecordingProducer();
+        var correlation = Guid.NewGuid().ToString();
+        var headers = new Headers
+        {
+            { "x-correlation-id", Encoding.UTF8.GetBytes(correlation) },
+            { "x-event-type", Encoding.UTF8.GetBytes("Medewerker") }
+        };
+
+        await Provision(h, producer, Jane, headers);
+
+        await Assert.That(producer.ProducedHeaders.Count).IsEqualTo(2);
+        foreach (var produced in producer.ProducedHeaders)
+        {
+            await Assert.That(produced?.Get("x-correlation-id")).IsEqualTo(correlation);
+            await Assert.That(produced?.Get("x-event-type")).IsNull();
+        }
+    }
 
     [Test]
     public async Task CreatesAdviseurWithoutPasswordAndInvitesWithHashedToken()
