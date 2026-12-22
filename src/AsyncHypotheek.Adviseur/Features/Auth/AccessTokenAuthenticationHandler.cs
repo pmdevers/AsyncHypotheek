@@ -13,6 +13,7 @@ public static class AuthClaims
     public const string Email = "email";
     public const string Name = "name";
     public const string SessionId = "sid";
+    public const string Expires = "exp";
     public const string AdviseurDomain = "Adviseur";
 }
 
@@ -54,6 +55,7 @@ public sealed class AccessTokenAuthenticationHandler(
             new Claim(AuthClaims.Email, claims.Email),
             new Claim(AuthClaims.Name, claims.Name),
             new Claim(AuthClaims.SessionId, claims.SessionId.ToString()),
+            new Claim(AuthClaims.Expires, claims.ExpiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         ], SchemeName, AuthClaims.Name, roleType: null);
 
         return AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName));

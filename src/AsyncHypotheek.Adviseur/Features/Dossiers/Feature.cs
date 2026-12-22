@@ -15,6 +15,7 @@ public static class Feature
         {
             services.AddScoped<DossierReadModel>();
             services.AddScoped<DossierQueries>();
+            services.AddSingleton<DossierPublisher>();
             return services;
         }
     }
@@ -30,6 +31,7 @@ public static class Feature
 
             var group = api.MapGroup("dossiers").WithTags("Dossiers");
             group.MapGet(ListDossiers.Route, ListDossiers.HandleAsync);
+            group.MapGet(StreamDossiers.Route, StreamDossiers.HandleAsync);
             group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
             return app;
         }

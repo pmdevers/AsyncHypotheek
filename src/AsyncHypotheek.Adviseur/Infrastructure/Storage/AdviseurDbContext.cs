@@ -28,6 +28,7 @@ public class AdviseurDbContext(DbContextOptions<AdviseurDbContext> options) : Db
             b.Property(x => x.HypotheekgeverNaam).HasColumnName("hypotheekgever_naam").IsRequired();
             b.Property(x => x.HypotheekgeverAchternaam).HasColumnName("hypotheekgever_achternaam").IsRequired();
             b.Property(x => x.AantalFinancieringen).HasColumnName("aantal_financieringen");
+            b.Property(x => x.Versie).HasColumnName("versie").HasDefaultValue(0L);
 
             b.HasIndex(x => x.Dossiernummer).IsUnique();
             b.HasIndex(x => x.RegiseurId);

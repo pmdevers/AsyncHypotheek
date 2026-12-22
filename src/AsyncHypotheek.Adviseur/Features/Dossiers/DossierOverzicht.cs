@@ -23,6 +23,9 @@ public class DossierOverzicht
     public string HypotheekgeverNaam { get; set; } = "";
     public string HypotheekgeverAchternaam { get; set; } = "";
     public int AantalFinancieringen { get; set; }
+
+    /// <summary>Bumped on every write of the row; lets realtime clients drop stale events (last wins).</summary>
+    public long Versie { get; set; }
 }
 
 /// <summary>Latest known name of a Medewerker (from the <c>medewerkers</c> topic), used to denormalise the Regiseur name.</summary>
