@@ -11,8 +11,10 @@ flowchart LR
     Client -->|"cookie ah_access"| Api["/api/* (policy Regiseur)"]
     Api --> Me["GET /api/me"]
     Api --> ListD["GET /api/dossiers?zoek&sorteer&status&pagina&grootte"] & GetD["GET /api/dossiers/{id}"] & Stream["GET /api/dossiers/stream (SSE)"]
-    Api --> PostD["POST /api/dossiers"] & PostH["POST /api/hypotheekgevers"] & ListH["GET /api/hypotheekgevers?zoek"] & ListM["GET /api/medewerkers?zoek"]
+    Api --> PostD["POST /api/dossiers"] & PostR["POST /api/dossiers/{id}/regiseur"] & PostH["POST /api/hypotheekgevers"] & ListH["GET /api/hypotheekgevers?zoek"] & ListM["GET /api/medewerkers?zoek"]
     PostD -->|"DossierCreated, key DossierId"| DEv[["Kafka dossier-events"]]
+    PostR -->|"WijzigRegiseur, key DossierId"| DEv
+    PostR -.->|"own Dossier (RegiseurId = sub) and target exists"| Pg
     PostH -->|"HypotheekgeverCreated, key HypotheekgeverId"| HEv[["Kafka hypotheekgever-events"]]
     PostD -.->|"exists check: Regiseur, Hypotheekgever"| Pg
     ListH & ListM --> Pg
@@ -53,10 +55,8 @@ flowchart LR
   with a Dossiernummer tiebreak, `status` = `Open` | `OfferteAangevraagd` (AND with `zoek`),
   `pagina` (>= 1) and `grootte` (default 25, 1..100). Invalid `status`, `sorteer` or paging
   gives 400 `ongeldige_status` / `ongeldige_sortering` / `ongeldige_paginering`.
-- Known gap: the `hypotheekgevers` state currently only carries `Id`, so Hypotheekgever
-  names stay empty (and `achternaam` ordering falls back to Dossiernummer) until the Dossier
-  service publishes names; the local contract already reads optional `Voornaam`/`Achternaam`.
-  The Dossier state's `HypotheekgeverId` is also never set by the Dossier projector today.
+- Hypotheekgever names (`Voornaam`/`Achternaam`) and `HypotheekgeverId` on the Dossier state are now produced by the
+  main API (#31) and read by the local state contracts.
 - Create (decision ticket #32, issue #34; the main API is not called, ADR 0001):
   - `POST /api/dossiers` body `{regiseurId, hypotheekgeverId}` produces `DossierCreated(RegiseurId, AangemaaktOp, HypotheekgeverId)`
     (locally redeclared, PascalCase JSON, ids as GUID strings) to `dossier-events`, key = new `DossierId`, and answers
@@ -65,6 +65,13 @@ flowchart LR
     `medewerker_namen`, the Hypotheekgever must be in `hypotheekgever_namen`; otherwise 400 `regiseur_onbekend` /
     `hypotheekgever_onbekend`, missing/empty ids 400 `ongeldige_invoer`. Produce is at-least-once; there is no idempotency key
     (a client retry creates a second Dossier). The row appears in the read model asynchronously (UI polls `GET /api/dossiers/{id}`).
+  - `POST /api/dossiers/{id}/regiseur` (reassign, decision #29, build #30; implemented here, not in the main API, because the
+    gateway routes everything except `/auth` to Adviseur and Adviseur owns the write endpoints, ADR 0001): body `{regiseurId}`.
+    404 `dossier_niet_gevonden` if the Dossier is not the caller's (mandatory `RegiseurId` predicate; foreign == unknown),
+    400 `ongeldige_invoer` for a missing/empty id, 400 `regiseur_onbekend` if the target is not in `medewerker_namen`; else produces
+    `WijzigRegiseur` (wire property `MedewerkerId`, as in the main API) to `dossier-events`, key = `DossierId`, and answers 202
+    `{dossierId, regiseurId}`. At-least-once, idempotent (last write wins). The old Regiseur gets `verwijderd` on the stream once
+    the new state arrives. The unauthenticated main API route `.../wijzig-regiseur` was removed (nothing else used it).
   - `POST /api/hypotheekgevers` body `{voornaam, achternaam}` (trimmed, non-empty, max 100; else 400 `ongeldige_invoer`) produces
     `HypotheekgeverCreated(Id, Voornaam, Achternaam)` to `hypotheekgever-events`, key = new `HypotheekgeverId`, answers 202
     `{hypotheekgeverId}`. It reaches `hypotheekgever_namen` only after the main API projected it and the `hypotheekgevers`

@@ -78,7 +78,6 @@ flowchart LR
     subgraph Dossiers["Dossiers"]
         DCreate["POST /api/dossiers/"]
         DNummer["IDossiernummerTeller<br/>(Postgres DossiernummerTellers, per jaar)"]
-        DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
         DAddFin["POST /api/dossiers/{dossierId}/financieringen"]
         DOffer["POST /api/dossiers/{dossierId}/offerte-aanvragen"]
         DGet["GET /api/dossiers/{dossierId:guid}"]
@@ -95,7 +94,6 @@ flowchart LR
 
         DCreate --> DNummer
         DCreate -->|"DossierCreated (Dossiernummer, AangemaaktOp, HypotheekgeverId)"| DEvents
-        DChange -->|"WijzigRegiseur"| DEvents
         DAddFin --> FRepo
         DAddFin -->|"FinancieringToegevoegd"| DEvents
         DOffer --> DRepo & MRepo & HRepo & FRepo

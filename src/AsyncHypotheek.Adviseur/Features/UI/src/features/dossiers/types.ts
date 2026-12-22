@@ -48,3 +48,9 @@ export interface DossierEvent {
   versie: number
   dossier: DossierDetail | null
 }
+
+/** Matches MedewerkerItem (names only). */
+export interface Medewerker {
+  id: string
+  naam: string
+}

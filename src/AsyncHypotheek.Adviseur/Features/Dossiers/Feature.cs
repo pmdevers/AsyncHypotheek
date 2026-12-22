@@ -34,6 +34,7 @@ public static class Feature
             group.MapGet(StreamDossiers.Route, StreamDossiers.HandleAsync);
             group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
             group.MapPost(CreateDossier.Route, CreateDossier.HandleAsync);
+            group.MapPost(ReassignDossier.Route, ReassignDossier.HandleAsync);
             return app;
         }
     }
