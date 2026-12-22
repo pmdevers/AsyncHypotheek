@@ -1,6 +1,8 @@
 using AsyncHypotheek.Adviseur.Domain.Abstractions;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
+using AsyncHypotheek.Adviseur.Features.Hypotheekgevers;
+using AsyncHypotheek.Adviseur.Features.Medewerkers;
 using AsyncHypotheek.Features.Channels;
 using FileShare;
 using MinimalKafka;
@@ -19,6 +21,8 @@ public static class ServiceConfigs
 
             services.AddAuthFeature(builder.Configuration);
             services.AddDossiersFeature();
+            services.AddHypotheekgeversFeature();
+            services.AddMedewerkersFeature();
             services.AddAntiforgery();
             services.AddOptions();
             services.AddOpenApi(x =>

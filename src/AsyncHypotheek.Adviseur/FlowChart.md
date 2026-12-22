@@ -1,6 +1,6 @@
 # Adviseur: HTTP endpoints and Kafka consumers
 
-Routes and consumers registered by `Configuration/MiddlewareConfig.cs`, `Features/Dossiers/Feature.cs`,
+Routes and consumers registered by `Configuration/MiddlewareConfig.cs`, `Features/Dossiers/Feature.cs`, `Features/Hypotheekgevers/Feature.cs`, `Features/Medewerkers/Feature.cs`,
 `Features/Auth/Feature.cs`, `Features/AntiForgery/Feature.cs` and `Features/Version/Feature.cs`. Kafka
 processing is asynchronous.
 
@@ -11,6 +11,11 @@ flowchart LR
     Client -->|"cookie ah_access"| Api["/api/* (policy Regiseur)"]
     Api --> Me["GET /api/me"]
     Api --> ListD["GET /api/dossiers?zoek&sorteer&status&pagina&grootte"] & GetD["GET /api/dossiers/{id}"] & Stream["GET /api/dossiers/stream (SSE)"]
+    Api --> PostD["POST /api/dossiers"] & PostH["POST /api/hypotheekgevers"] & ListH["GET /api/hypotheekgevers?zoek"] & ListM["GET /api/medewerkers?zoek"]
+    PostD -->|"DossierCreated, key DossierId"| DEv[["Kafka dossier-events"]]
+    PostH -->|"HypotheekgeverCreated, key HypotheekgeverId"| HEv[["Kafka hypotheekgever-events"]]
+    PostD -.->|"exists check: Regiseur, Hypotheekgever"| Pg
+    ListH & ListM --> Pg
     ListD & GetD -->|"RegiseurId = sub (IRegiseurContext)"| Pg[("Postgres adviseurdb: dossiers, medewerker_namen, hypotheekgever_namen")]
     Topics -->|"after commit: publish (new Regiseur; old Regiseur too on WijzigRegiseur)"| Redis[("Redis pub/sub EventChannel&lt;DossierWijziging&gt;")]
     Redis -->|"filter RegiseurId = sub; heartbeat 20 s; end at JWT exp"| Stream
@@ -52,6 +57,20 @@ flowchart LR
   names stay empty (and `achternaam` ordering falls back to Dossiernummer) until the Dossier
   service publishes names; the local contract already reads optional `Voornaam`/`Achternaam`.
   The Dossier state's `HypotheekgeverId` is also never set by the Dossier projector today.
+- Create (decision ticket #32, issue #34; the main API is not called, ADR 0001):
+  - `POST /api/dossiers` body `{regiseurId, hypotheekgeverId}` produces `DossierCreated(RegiseurId, AangemaaktOp, HypotheekgeverId)`
+    (locally redeclared, PascalCase JSON, ids as GUID strings) to `dossier-events`, key = new `DossierId`, and answers
+    202 `{dossierId}` with `Location /api/dossiers/{id}`. `AangemaaktOp` is `TimeProvider` now in Europe/Amsterdam (UTC if the
+    zone is missing). No Dossiernummer: the main API projector assigns it. The Regiseur may be any Medewerker present in
+    `medewerker_namen`, the Hypotheekgever must be in `hypotheekgever_namen`; otherwise 400 `regiseur_onbekend` /
+    `hypotheekgever_onbekend`, missing/empty ids 400 `ongeldige_invoer`. Produce is at-least-once; there is no idempotency key
+    (a client retry creates a second Dossier). The row appears in the read model asynchronously (UI polls `GET /api/dossiers/{id}`).
+  - `POST /api/hypotheekgevers` body `{voornaam, achternaam}` (trimmed, non-empty, max 100; else 400 `ongeldige_invoer`) produces
+    `HypotheekgeverCreated(Id, Voornaam, Achternaam)` to `hypotheekgever-events`, key = new `HypotheekgeverId`, answers 202
+    `{hypotheekgeverId}`. It reaches `hypotheekgever_namen` only after the main API projected it and the `hypotheekgevers`
+    consumer ran. No duplicate detection.
+  - `GET /api/hypotheekgevers?zoek=` and `GET /api/medewerkers?zoek=` return `[{id, naam}]` (case-insensitive contains on name,
+    max 20, ordered by name) from `hypotheekgever_namen` / `medewerker_namen`. Not scoped to the Regiseur (shared lists).
 - `GET /api/dossiers/stream` (SSE, decision ticket #9): one stream per tab, filtered server-side to
   `IRegiseurContext.MedewerkerId` (never a parameter). Wire format: `id: <guid>`, `event: dossier`,
   `data: {"type":"bijgewerkt"|"verwijderd","dossierId","versie","dossier":{...}|null}`. `dossier` is the

@@ -9,6 +9,9 @@ public static class DossierErrorCodes
     public const string OngeldigeSortering = "ongeldige_sortering";
     public const string OngeldigePaginering = "ongeldige_paginering";
     public const string DossierNietGevonden = "dossier_niet_gevonden";
+    public const string OngeldigeInvoer = "ongeldige_invoer";
+    public const string RegiseurOnbekend = "regiseur_onbekend";
+    public const string HypotheekgeverOnbekend = "hypotheekgever_onbekend";
 }
 
 public sealed record DossierRow(
