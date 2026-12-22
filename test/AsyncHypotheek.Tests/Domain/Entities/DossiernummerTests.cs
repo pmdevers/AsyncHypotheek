@@ -7,11 +7,12 @@ public class DossiernummerTests
     public class Format
     {
         [Test]
-        [Arguments(2026, 1, "2026-000001")]
-        [Arguments(2026, 123, "2026-000123")]
-        [Arguments(2027, 999999, "2027-999999")]
-        public async Task GebruiktJaarEnZesCijferigVolgnummer(int jaar, int volgnummer, string verwacht)
-            => await Assert.That(Dossiernummer.Format(jaar, volgnummer)).IsEqualTo(verwacht);
+        [Arguments(2026, 0, 0L, "2026-1-000001")]
+        [Arguments(2026, 2, 416L, "2026-3-000417")]
+        [Arguments(2027, 5, 999998L, "2027-6-999999")]
+        [Arguments(2027, 0, 1234566L, "2027-1-1234567")]
+        public async Task GebruiktJaarPartitiePlusEenEnOffsetPlusEen(int jaar, int partitie, long offset, string verwacht)
+            => await Assert.That(Dossiernummer.Format(jaar, partitie, offset)).IsEqualTo(verwacht);
     }
 
     public class JaarVan

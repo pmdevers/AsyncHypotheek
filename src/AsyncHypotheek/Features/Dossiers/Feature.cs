@@ -22,7 +22,6 @@ public static class Feature
 
             group.MapGet(Realtime.Route, Realtime.HandleAsync);
             group.MapGet(GetDossier.Route, GetDossier.HandleAsync);
-            group.MapPost(CreateDossier.Route, CreateDossier.HandleAsync);
             group.MapPost(WijzigenRegiseur.Route, WijzigenRegiseur.HandleAsync);
             group.MapPost(FinancieringToevoegen.Route, FinancieringToevoegen.HandleAsync);
             group.MapPost(OfferteAanvragen.Route, OfferteAanvragen.HandleAsync);

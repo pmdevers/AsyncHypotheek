@@ -17,17 +17,21 @@ also uses its own separate named volume.
 
 ## Reset dev data
 
-`Dossier` has a required `Dossiernummer` and `AangemaaktOp`; there is no backfill
-for dossiers created earlier, and events on `dossier-events` without these fields
-cannot be projected. After pulling this change, reset Postgres and Redpanda
+The Dossiernummer is issued by the main API's `DossierProjector` from the
+partition and offset of the `DossierCreated` event (`{jaar}-{partitie+1}-{offset+1:D6}`);
+`DossierCreated` no longer carries it, and `dossier-events` has 6 partitions
+(set by the topic setup; the count must not change). Events from before this change
+(with a `Dossiernummer` field, no `RegiseurId`) cannot be projected, and recreating
+the topic renumbers dossiers. After pulling this change, reset Postgres and Redpanda
 together (a partial reset leaves the read model and the topics out of sync):
 
 1. Stop the AppHost.
 2. Remove the Postgres data volume (or drop the `appdb` database).
 3. Delete the Redpanda topics `dossier-events`, `dossiers` and `dossier-errors`
    (or remove the `asynchypotheek-redpanda-v24-data` volume).
-4. Start the AppHost; the EF migration recreates the schema, including the
-   `DossiernummerTellers` counter table.
+4. Start the AppHost; the EF migrations recreate the schema (the old
+   `DossiernummerTellers` counter table is dropped by migration `RemoveDossiernummerTeller`)
+   and the topic setup recreates `dossier-events` with 6 partitions.
 
 The Adviseur read model lives in its own Postgres database `adviseurdb`
 (`AsyncHypotheekAdviseur`, `WithReference`/`WaitFor` on the `adviseur` resource;

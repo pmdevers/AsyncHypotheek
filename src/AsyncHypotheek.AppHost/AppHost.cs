@@ -37,8 +37,11 @@ string[] topics =
     "leningdeel-events", "leningdeel-errors", "leningdelen",
 ];
 
+// dossier-events has a fixed partition count: the Dossiernummer embeds partition and offset,
+// so the count must not change (see issue #33).
 var createTopics = $"for topic in {string.Join(" ", topics)}; do " +
-    "if output=$(rpk topic create \"$topic\" --brokers kafka:29092 2>&1); then " +
+    "partitions=(); [[ \"$topic\" == dossier-events ]] && partitions=(--partitions 6); " +
+    "if output=$(rpk topic create \"$topic\" \"${partitions[@]}\" --brokers kafka:29092 2>&1); then " +
     "printf '%s\\n' \"$output\"; " +
     "elif [[ \"$output\" == *\"TOPIC_ALREADY_EXISTS:\"* ]]; then " +
     "printf '%s\\n' \"$output\"; " +

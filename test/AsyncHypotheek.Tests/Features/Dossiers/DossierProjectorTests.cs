@@ -5,19 +5,29 @@ namespace AsyncHypotheek.Tests.Features.Dossiers;
 
 public class DossierProjectorTests
 {
+    private static readonly DateTimeOffset AangemaaktOp = new(2026, 3, 5, 10, 0, 0, TimeSpan.Zero);
+
     [Test]
-    public async Task DossierCreatedKopieertDossiernummerEnAangemaaktOp()
+    public async Task DossierCreatedLeidtDossiernummerAfUitPartitieEnOffset()
     {
-        var aangemaaktOp = new DateTimeOffset(2026, 3, 5, 10, 0, 0, TimeSpan.Zero);
         var regiseur = MedewerkerId.New();
 
         var result = new DossierProjector().Apply(DossierId.New(), null,
-            new DossierCreated(regiseur, "2026-000042", aangemaaktOp));
+            new DossierCreated(regiseur, AangemaaktOp), partition: 2, offset: 416);
 
         await Assert.That(result.Success).IsTrue();
-        await Assert.That(result.State!.Dossiernummer).IsEqualTo("2026-000042");
-        await Assert.That(result.State.AangemaaktOp).IsEqualTo(aangemaaktOp);
+        await Assert.That(result.State!.Dossiernummer).IsEqualTo("2026-3-000417");
+        await Assert.That(result.State.AangemaaktOp).IsEqualTo(AangemaaktOp);
         await Assert.That(result.State.RegiseurId).IsEqualTo(regiseur);
+    }
+
+    [Test]
+    public async Task JaarKomtUitAangemaaktOpInAmsterdam()
+    {
+        var result = new DossierProjector().Apply(DossierId.New(), null,
+            new DossierCreated(MedewerkerId.New(), new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero)), 0, 0);
+
+        await Assert.That(result.State!.Dossiernummer).IsEqualTo("2027-1-000001");
     }
 
     [Test]
@@ -26,7 +36,7 @@ public class DossierProjectorTests
         var gever = HypotheekgeverId.New();
 
         var result = new DossierProjector().Apply(DossierId.New(), null,
-            new DossierCreated(MedewerkerId.New(), "2026-000042", DateTimeOffset.UtcNow, gever));
+            new DossierCreated(MedewerkerId.New(), DateTimeOffset.UtcNow, gever), 0, 0);
 
         await Assert.That(result.State!.HypotheekgeverId).IsEqualTo(gever);
     }
@@ -35,13 +45,37 @@ public class DossierProjectorTests
     public async Task ReplayGeeftDezelfdeWaarden()
     {
         var id = DossierId.New();
-        var message = new DossierCreated(MedewerkerId.New(), "2026-000042", new DateTimeOffset(2026, 3, 5, 10, 0, 0, TimeSpan.Zero));
+        var message = new DossierCreated(MedewerkerId.New(), AangemaaktOp);
         var projector = new DossierProjector();
 
-        var eerste = projector.Apply(id, null, message).State!;
-        var tweede = projector.Apply(id, null, message).State!;
+        var eerste = projector.Apply(id, null, message, 3, 99).State!;
+        var tweede = projector.Apply(id, null, message, 3, 99).State!;
 
         await Assert.That(tweede.Dossiernummer).IsEqualTo(eerste.Dossiernummer);
         await Assert.That(tweede.AangemaaktOp).IsEqualTo(eerste.AangemaaktOp);
+    }
+
+    [Test]
+    public async Task ZelfdeOffsetOpTweePartitiesGeeftVerschillendeNummers()
+    {
+        var message = new DossierCreated(MedewerkerId.New(), AangemaaktOp);
+        var projector = new DossierProjector();
+
+        var a = projector.Apply(DossierId.New(), null, message, 0, 7).State!;
+        var b = projector.Apply(DossierId.New(), null, message, 1, 7).State!;
+
+        await Assert.That(a.Dossiernummer).IsEqualTo("2026-1-000008");
+        await Assert.That(b.Dossiernummer).IsEqualTo("2026-2-000008");
+    }
+
+    [Test]
+    public async Task DossierCreatedOpBestaandDossierFaalt()
+    {
+        var projector = new DossierProjector();
+        var bestaand = projector.Apply(DossierId.New(), null, new DossierCreated(MedewerkerId.New(), AangemaaktOp), 0, 0).State!;
+
+        var result = projector.Apply(bestaand.Id, bestaand, new DossierCreated(MedewerkerId.New(), AangemaaktOp), 0, 1);
+
+        await Assert.That(result.Success).IsFalse();
     }
 }

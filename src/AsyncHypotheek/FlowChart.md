@@ -76,8 +76,7 @@ flowchart LR
     end
 
     subgraph Dossiers["Dossiers"]
-        DCreate["POST /api/dossiers/"]
-        DNummer["IDossiernummerTeller<br/>(Postgres DossiernummerTellers, per jaar)"]
+        DCreate["Adviseur: POST /api/dossiers (extern)"]
         DChange["POST /api/dossiers/{dossierId}/wijzig-regiseur"]
         DAddFin["POST /api/dossiers/{dossierId}/financieringen"]
         DOffer["POST /api/dossiers/{dossierId}/offerte-aanvragen"]
@@ -93,8 +92,7 @@ flowchart LR
         DStore["Dossier aggregate store"]
         DRepo["Dossier repository lookup"]
 
-        DCreate --> DNummer
-        DCreate -->|"DossierCreated (Dossiernummer, AangemaaktOp, HypotheekgeverId)"| DEvents
+        DCreate -->|"DossierCreated (RegiseurId, AangemaaktOp, HypotheekgeverId)"| DEvents
         DChange -->|"WijzigRegiseur"| DEvents
         DAddFin --> FRepo
         DAddFin -->|"FinancieringToegevoegd"| DEvents
@@ -157,7 +155,7 @@ flowchart LR
 - Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and
   their registered consumers publish state updates to the corresponding realtime
   SSE endpoints.
-- `CreateDossier` draws the Dossiernummer (`{jaar}-{volgnummer:D6}`, Europe/Amsterdam year via `TimeProvider`) from an atomic per-year counter and sets `AangemaaktOp`; `DossierProjector` only copies both. The request carries the `HypotheekgeverId`, which the projector copies onto the Dossier state (`dossiers` topic). Counter gaps are possible.
+- `DossierCreated` is produced by Adviseur (`POST /api/dossiers`); the main API has no create route. `DossierProjector` (hand-written, not generated, because it needs the record position) issues the Dossiernummer `{jaar}-{partitie+1}-{offset+1:D6}` from `KafkaContext.Partition`/`Offset` of the `DossierCreated` record on `dossier-events` (jaar from `AangemaaktOp`, Europe/Amsterdam). Deterministic on replay, unique per topic, gaps accepted. `dossier-events` has 6 partitions and the count must not change; topic recreation renumbers. The unique index on `Dossiernummer` stays as safety net. The event carries `HypotheekgeverId`, which the projector copies onto the Dossier state (`dossiers` topic).
 - `POST /api/hypotheekgevers/` takes `Voornaam`/`Achternaam`; they travel in `HypotheekgeverCreated` and the `hypotheekgevers` state topic (additive: nullable, so older events/state still deserialize).
 - No consumers are registered for `medewerker-errors`, `document-errors`,
   `dossier-errors`, or `aanvragen`.
