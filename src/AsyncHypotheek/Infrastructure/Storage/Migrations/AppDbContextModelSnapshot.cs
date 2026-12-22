@@ -146,19 +146,6 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
 
                     b.ToTable("Medewerkers");
                 });
-
-            modelBuilder.Entity("AsyncHypotheek.Infrastructure.Storage.DossiernummerTeller", b =>
-                {
-                    b.Property<int>("Jaar")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("LaatsteVolgnummer")
-                        .HasColumnType("integer");
-
-                    b.HasKey("Jaar");
-
-                    b.ToTable("DossiernummerTellers", (string)null);
-                });
 #pragma warning restore 612, 618
         }
     }

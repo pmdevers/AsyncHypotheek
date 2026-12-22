@@ -22,7 +22,6 @@ public static class AppDbContextExtensions
             });
 
             services.AddOptions<AppDbContextMigrationServiceOptions>();
-            services.AddScoped<IDossiernummerTeller, PostgresDossiernummerTeller>();
             services.AddScoped<IUnitOfWork>(x => x.GetRequiredService<AppDbContext>());
             services.AddHostedService<AppDbContextMigrationService>();
 
