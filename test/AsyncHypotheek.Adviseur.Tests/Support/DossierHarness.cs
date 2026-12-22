@@ -1,7 +1,9 @@
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
 using AsyncHypotheek.Adviseur.Infrastructure.Storage;
+using AsyncHypotheek.Features.Channels;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AsyncHypotheek.Adviseur.Tests.Support;
@@ -26,12 +28,15 @@ public sealed class DossierHarness : IDisposable
     public FakeRegiseurContext Regiseur { get; }
     public AdviseurDbContext Db { get; }
     public DossierReadModel Writer { get; }
+    public InMemoryEventTransport Transport { get; } = new();
+    public EventChannel<DossierWijziging> Channel { get; }
 
     public DossierHarness()
     {
         Regiseur = new FakeRegiseurContext(Me);
         Db = new AdviseurDbContext(_options);
-        Writer = new DossierReadModel(Db, NullLogger<DossierReadModel>.Instance);
+        Channel = new EventChannel<DossierWijziging>(Transport, Options.Create(new EventChannelOptions()));
+        Writer = new DossierReadModel(Db, new DossierPublisher(Channel, NullLogger<DossierPublisher>.Instance), NullLogger<DossierReadModel>.Instance);
     }
 
     /// <summary>A fresh context (own change tracker), like a separate request, over the same data.</summary>
@@ -53,4 +58,30 @@ public sealed class DossierHarness : IDisposable
         => Writer.UpsertHypotheekgeverAsync(new HypotheekgeverState(id, voornaam, achternaam), default);
 
     public void Dispose() => Db.Dispose();
+}
+
+/// <summary>
+/// In-process stand-in for the Redis pub/sub transport only (every handler gets every payload, like Redis);
+/// the real <see cref="EventChannel{T}"/> runs on top of it. Redis itself is not covered.
+/// </summary>
+public sealed class InMemoryEventTransport : IEventTransport
+{
+    private readonly List<(string Topic, Action<ReadOnlyMemory<byte>> Handler)> _handlers = [];
+
+    public int SubscriberCount { get { lock (_handlers) return _handlers.Count; } }
+
+    public Task PublishAsync(string topic, ReadOnlyMemory<byte> payload, CancellationToken cancellationToken)
+    {
+        (string Topic, Action<ReadOnlyMemory<byte>> Handler)[] snapshot;
+        lock (_handlers) snapshot = [.. _handlers];
+        foreach (var (t, handler) in snapshot.Where(x => x.Topic == topic))
+            handler(payload);
+        return Task.CompletedTask;
+    }
+
+    public Task SubscribeAsync(string topic, Action<ReadOnlyMemory<byte>> handler, CancellationToken cancellationToken)
+    {
+        lock (_handlers) _handlers.Add((topic, handler));
+        return Task.CompletedTask;
+    }
 }

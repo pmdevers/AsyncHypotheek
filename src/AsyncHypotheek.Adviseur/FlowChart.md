@@ -10,8 +10,10 @@ flowchart LR
     Client --> Antiforgery["GET /antiforgery/token"] & Version["GET /version"]
     Client -->|"cookie ah_access"| Api["/api/* (policy Regiseur)"]
     Api --> Me["GET /api/me"]
-    Api --> ListD["GET /api/dossiers?zoek&sorteer&status&pagina&grootte"] & GetD["GET /api/dossiers/{id}"]
+    Api --> ListD["GET /api/dossiers?zoek&sorteer&status&pagina&grootte"] & GetD["GET /api/dossiers/{id}"] & Stream["GET /api/dossiers/stream (SSE)"]
     ListD & GetD -->|"RegiseurId = sub (IRegiseurContext)"| Pg[("Postgres adviseurdb: dossiers, medewerker_namen, hypotheekgever_namen")]
+    Topics -->|"after commit: publish (new Regiseur; old Regiseur too on WijzigRegiseur)"| Redis[("Redis pub/sub EventChannel&lt;DossierWijziging&gt;")]
+    Redis -->|"filter RegiseurId = sub; heartbeat 20 s; end at JWT exp"| Stream
     Topics["Kafka state topics: dossiers, medewerkers, hypotheekgevers"] -->|"idempotent upsert by id"| Pg
     Api -.->|"JWT signature check"| Cache[("JWKS key cache")]
     Cache -.->|"timer / unknown kid, rate-limited"| Security["Security GET /.well-known/jwks.json"]
@@ -50,7 +52,22 @@ flowchart LR
   names stay empty (and `achternaam` ordering falls back to Dossiernummer) until the Dossier
   service publishes names; the local contract already reads optional `Voornaam`/`Achternaam`.
   The Dossier state's `HypotheekgeverId` is also never set by the Dossier projector today.
-- The Redis read side and SSE are untouched; Adviseur has no SSE endpoint for Dossiers yet.
+- `GET /api/dossiers/stream` (SSE, decision ticket #9): one stream per tab, filtered server-side to
+  `IRegiseurContext.MedewerkerId` (never a parameter). Wire format: `id: <guid>`, `event: dossier`,
+  `data: {"type":"bijgewerkt"|"verwijderd","dossierId","versie","dossier":{...}|null}`. `dossier` is the
+  `GET /api/dossiers/{id}` DTO (incl. `versie`) for `bijgewerkt` and `null` for `verwijderd`. Clients
+  ignore events whose `versie` is lower than what they hold. `: heartbeat` comment every 20 s; the
+  stream ends cleanly at the access-token `exp` (claim `exp`, copied by the auth handler) and the client
+  reconnects after a refresh and refetches (SSE has no history, ADR 0009). The first frame is a
+  `: connected` comment; the Redis subscription is made lazily right after it, so an event in that
+  instant can be missed (refetch-on-open covers it).
+- Realtime publishing: `DossierReadModel` bumps `dossiers.versie` (EF migration `AddDossierVersie`)
+  on every committed write (Dossier upsert, and Regiseur/Hypotheekgever name refresh of affected rows)
+  and then publishes a `DossierWijziging` through `DossierPublisher` onto the Adviseur-local
+  `EventChannel<DossierWijziging>` (Redis pub/sub, at-most-once). A `RegiseurId` change publishes
+  `verwijderd` to the old Regiseur (same `versie` as the new row) and `bijgewerkt` to the new one.
+  A failed publish is logged and does not fail the Kafka consumer (the row is already committed;
+  retrying would only re-bump `versie`).
 
 - The app-local `/api/users` routes (producer on `user-events`, `users` consumer and
   channel) were removed: users are provisioned by Security from `medewerkers`

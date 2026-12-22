@@ -36,6 +36,12 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Storage.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("aantal_financieringen");
 
+                    b.Property<long>("Versie")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("versie");
+
                     b.Property<string>("Dossiernummer")
                         .IsRequired()
                         .HasMaxLength(32)

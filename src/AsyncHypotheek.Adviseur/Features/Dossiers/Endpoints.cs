@@ -13,10 +13,10 @@ public static class DossierErrorCodes
 
 public sealed record DossierRow(
     Guid DossierId, string Dossiernummer, DateTimeOffset AangemaaktOp, string Status,
-    string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen)
+    string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen, long Versie)
 {
     public static DossierRow From(DossierOverzicht x)
-        => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(), x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen);
+        => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(), x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen, x.Versie);
 }
 
 public static class ListDossiers
@@ -69,7 +69,12 @@ public static class GetDossier
 
     public sealed record Response(
         Guid DossierId, string Dossiernummer, DateTimeOffset AangemaaktOp, string Status,
-        Guid? HypotheekgeverId, string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen);
+        Guid? HypotheekgeverId, string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen, long Versie)
+    {
+        public static Response From(DossierOverzicht x)
+            => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(),
+                x.HypotheekgeverId, x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen, x.Versie);
+    }
 
     public static async Task<IResult> HandleAsync(
         [FromRoute] Guid dossierId,
@@ -80,7 +85,36 @@ public static class GetDossier
         // Unknown and foreign ids are deliberately indistinguishable.
         return x is null
             ? TypedResults.NotFound(new ApiError(DossierErrorCodes.DossierNietGevonden, "Dossier niet gevonden."))
-            : TypedResults.Ok(new Response(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(),
-                x.HypotheekgeverId, x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen));
+            : TypedResults.Ok(Response.From(x));
+    }
+}
+
+/// <summary>
+/// <c>GET /api/dossiers/stream</c>: SSE of Dossier changes for the signed-in Regiseur only
+/// (<see cref="IRegiseurContext"/>, never a parameter). Ends at JWT expiry; the client reconnects
+/// after a refresh and refetches (SSE has no history).
+/// </summary>
+public static class StreamDossiers
+{
+    public const string Route = "/stream";
+
+    public static async Task HandleAsync(
+        HttpContext http,
+        [FromServices] IRegiseurContext regiseur,
+        [FromServices] AsyncHypotheek.Features.Channels.EventChannel<DossierWijziging> channel,
+        [FromServices] TimeProvider time,
+        CancellationToken cancellationToken)
+    {
+        var lifetime = long.TryParse(http.User.FindFirst(AuthClaims.Expires)?.Value, out var exp)
+            ? DateTimeOffset.FromUnixTimeSeconds(exp) - time.GetUtcNow()
+            : TimeSpan.Zero; // no known expiry: do not stream indefinitely
+
+        http.Response.ContentType = "text/event-stream";
+        http.Response.Headers.CacheControl = "no-cache";
+        http.Response.Headers["X-Accel-Buffering"] = "no";
+        http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
+
+        await DossierStream.RunAsync(channel, regiseur.MedewerkerId, lifetime, DossierStream.DefaultHeartbeat,
+            http.Response.Body, cancellationToken);
     }
 }

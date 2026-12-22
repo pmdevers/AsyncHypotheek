@@ -27,3 +27,11 @@ Verified baseline: .NET 10 / C# 14; Aspire AppHost; PostgreSQL; Redis; Redpanda;
 ## Adoption
 
 Start with read-only discovery/review tasks. For implementation, use a dedicated branch and require an independent review. Keep skills updated when canonical implementations or package versions change. Never claim a build or test passed unless it was actually run.
+
+## Realtime through the gateway
+
+The Adviseur Dossier stream (`GET /api/dossiers/stream`) reaches the browser through the YARP gateway route that
+matches `Accept: text/event-stream` (native `EventSource` sends it), which disables buffering and compression for
+SSE. That route sends *every* event-stream request to Adviseur, so a future SSE endpoint on another service under
+the same origin would need a path match instead. Matching `/api/dossiers/stream` explicitly would be more precise;
+the header match is left as is because it works for the current single SSE endpoint.

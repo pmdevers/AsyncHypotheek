@@ -8,8 +8,11 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 /// <c>medewerkers</c> and <c>hypotheekgevers</c> state topics. Delivery is at-least-once and topics are
 /// not ordered relative to each other, so every method is last-write-wins on the entity's own key and
 /// safe to replay, and names are reconciled in both directions (name arrives first / Dossier arrives first).
+/// Every committed write bumps <see cref="DossierOverzicht.Versie"/> and then publishes a realtime event
+/// (at-most-once, best effort; a failed publish never fails the write). A Dossier that changes Regiseur
+/// publishes a removal to the old Regiseur and an update to the new one.
 /// </summary>
-public sealed class DossierReadModel(AdviseurDbContext db, ILogger<DossierReadModel> logger)
+public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publisher, ILogger<DossierReadModel> logger)
 {
     public async Task UpsertDossierAsync(DossierState state, CancellationToken cancellationToken)
     {
@@ -29,6 +32,7 @@ public sealed class DossierReadModel(AdviseurDbContext db, ILogger<DossierReadMo
         }
 
         var row = await db.Dossiers.FirstOrDefaultAsync(x => x.Id == state.Id, cancellationToken);
+        Guid? oudeRegiseurId = row?.RegiseurId;
         if (row is null)
         {
             row = new DossierOverzicht { Id = state.Id };
@@ -43,12 +47,20 @@ public sealed class DossierReadModel(AdviseurDbContext db, ILogger<DossierReadMo
         row.AantalFinancieringen = state.Financieringen?.Count ?? 0;
         row.Status = state.OfferteAangevraagdDoor == Guid.Empty ? DossierStatus.Open : DossierStatus.OfferteAangevraagd;
         await ApplyNamesAsync(row, cancellationToken);
+        row.Versie++;
         await db.SaveChangesAsync(cancellationToken);
 
         // A name may have been committed between our lookup and this commit; its refresh would then
         // have missed this (uncommitted) row. Re-check after the write so the row cannot stay stale.
         if (await ApplyNamesAsync(row, cancellationToken))
+        {
+            row.Versie++;
             await db.SaveChangesAsync(cancellationToken);
+        }
+
+        if (oudeRegiseurId is { } oud && oud != row.RegiseurId)
+            await publisher.PublishAsync(DossierWijziging.Verwijderd(oud, row.Id, row.Versie), cancellationToken);
+        await publisher.PublishAsync(DossierWijziging.Bijgewerkt(row), cancellationToken);
     }
 
     public async Task UpsertMedewerkerAsync(MedewerkerState state, CancellationToken cancellationToken)
@@ -69,9 +81,14 @@ public sealed class DossierReadModel(AdviseurDbContext db, ILogger<DossierReadMo
 
         var rows = await db.Dossiers.Where(x => x.RegiseurId == state.Id && x.RegiseurNaam != naam).ToListAsync(cancellationToken);
         foreach (var row in rows)
+        {
             row.RegiseurNaam = naam;
+            row.Versie++;
+        }
         if (rows.Count > 0)
             await db.SaveChangesAsync(cancellationToken);
+        foreach (var row in rows)
+            await publisher.PublishAsync(DossierWijziging.Bijgewerkt(row), cancellationToken);
     }
 
     public async Task UpsertHypotheekgeverAsync(HypotheekgeverState state, CancellationToken cancellationToken)
@@ -101,9 +118,12 @@ public sealed class DossierReadModel(AdviseurDbContext db, ILogger<DossierReadMo
         {
             row.HypotheekgeverNaam = naam;
             row.HypotheekgeverAchternaam = achternaam;
+            row.Versie++;
         }
         if (rows.Count > 0)
             await db.SaveChangesAsync(cancellationToken);
+        foreach (var row in rows)
+            await publisher.PublishAsync(DossierWijziging.Bijgewerkt(row), cancellationToken);
     }
 
     /// <summary>Copies the known names onto the row; returns whether anything changed.</summary>
