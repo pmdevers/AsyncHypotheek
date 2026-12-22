@@ -34,7 +34,7 @@ public static class MiddlewareConfig
             app.MapHypotheekgevers(api);
             app.MapMedewerkers(api);
             app.MapVersion();
-            app.MapUI();
+            app.MapUI("/adviseur");
 
             return app;
         }

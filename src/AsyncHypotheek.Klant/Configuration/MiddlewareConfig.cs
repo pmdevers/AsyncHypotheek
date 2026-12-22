@@ -23,7 +23,7 @@ public static class MiddlewareConfig
 
             app.MapAntiForgery();
             app.MapUsers();
-            app.MapUI();
+            app.MapUI("/klant");
 
             return app;
         }

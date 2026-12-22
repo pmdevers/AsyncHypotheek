@@ -19,7 +19,7 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
-            app.MapUI();
+            app.MapUI("/acceptant");
 
             return app;
         }

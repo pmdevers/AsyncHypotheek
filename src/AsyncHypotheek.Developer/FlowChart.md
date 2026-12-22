@@ -2,11 +2,12 @@
 
 The workflow API is registered by `Configuration/MiddlewareConfig.cs`. The
 service is intended for Development and Testing environments; the gateway
-routes `/api/developer/*` and `/developer` to this service.
+routes `/api/developer/*`, `/developer` and its subpaths to this service.
 
 ```mermaid
 flowchart LR
     Client["HTTP client"]
+    Client --> UI["GET /developer and subpaths: embedded UI"]
     subgraph Developer["Developer workflow"]
         Actions["GET /api/developer/actions"]
         Start["POST /api/developer/actions/adviseur-aanmaken"]

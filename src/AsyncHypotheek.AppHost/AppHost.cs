@@ -72,7 +72,7 @@ var developer = builder.AddDotnetProject("developer", "../AsyncHypotheek.Develop
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj")
+var acceptant = builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
@@ -98,7 +98,7 @@ var adviseur = builder.AddDotnetProject("adviseur", "../AsyncHypotheek.Adviseur/
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj")
+var klant = builder.AddDotnetProject("klant", "../AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj")
     .WithReference(redis)
     .WithReference(kafka)
     .WaitFor(redis)
@@ -114,8 +114,7 @@ builder.AddDotnetProject("financiele-positie", "../AsyncHypotheek.FinancielePosi
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
 
-// Single browser origin (ADR 0001, decision ticket #11): /auth/* -> security (prefix kept),
-// everything else -> adviseur. Browser traffic only; not service-to-service traffic.
+// Single browser origin (ADR 0001). Portal and API paths are forwarded unchanged.
 // YARP adds X-Forwarded-For/Proto/Host/Prefix by default; backends only see the real
 // client IP once they enable forwarded-headers handling themselves.
 builder.AddYarp("gateway")
@@ -138,7 +137,7 @@ builder.AddYarp("gateway")
                 ActivityTimeout = TimeSpan.FromMinutes(5),
             });
 
-        yarp.AddRoute("/{**catch-all}", sseCluster)
+        yarp.AddRoute("/api/dossiers/stream", sseCluster)
             .WithMatchHeaders(new RouteHeader
             {
                 Name = "Accept",
@@ -164,12 +163,10 @@ builder.AddYarp("gateway")
             .WithTransformResponseHeader("X-Accel-Buffering", "no", append: false, ResponseCondition.Always);
         yarp.AddRoute("/api/developer/{**catch-all}", developerCluster)
             .WithOrder(-2);
-        yarp.AddRoute("/developer", developerCluster)
-            .WithTransformPathRemovePrefix("/developer")
-            .WithOrder(-2);
-        yarp.AddRoute("/developer/{**catch-all}", developerCluster)
-            .WithTransformPathRemovePrefix("/developer")
-            .WithOrder(-2);
+        yarp.AddRoute("/klant/{**catch-all}", klant);
+        yarp.AddRoute("/developer/{**catch-all}", developerCluster);
+        yarp.AddRoute("/adviseur/{**catch-all}", adviseur);
+        yarp.AddRoute("/acceptant/{**catch-all}", acceptant);
         yarp.AddRoute("/{**catch-all}", adviseur);
     });
 

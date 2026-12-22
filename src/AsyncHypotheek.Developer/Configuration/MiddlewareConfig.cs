@@ -23,7 +23,7 @@ public static class MiddlewareConfig
             if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"))
             {
                 app.MapDeveloper();
-                app.MapUI();
+                app.MapUI("/developer");
             }
             return app;
         }

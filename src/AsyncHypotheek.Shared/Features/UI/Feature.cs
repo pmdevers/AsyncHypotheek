@@ -8,17 +8,18 @@ public static class Feature
 {
     extension(WebApplication app)
     {
-        public WebApplication MapUI(Assembly? resources = null, string? root = null)
+        public WebApplication MapUI(string path, Assembly? resources = null, string? root = null)
         {
             var ass = resources ?? Assembly.GetCallingAssembly();
             var r = root ?? "Features/UI/dist";
 
             app.UseStaticFiles(new StaticFileOptions
             {
-                FileProvider = new ManifestEmbeddedFileProvider(ass, r)
+                FileProvider = new ManifestEmbeddedFileProvider(ass, r),
+                RequestPath = path
             });
 
-            app.MapFallback(() => GetIndexHtml.Handle(ass, r));
+            app.MapFallback($"{path}/{{*rest:nonfile}}", () => GetIndexHtml.Handle(ass, r));
 
             return app;
         }

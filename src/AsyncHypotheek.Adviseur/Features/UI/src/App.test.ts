@@ -1,6 +1,6 @@
 import { flushPromises, mount } from "@vue/test-utils"
 import { createMemoryHistory, createRouter } from "vue-router"
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import App from "./App.vue"
 import { routes } from "@/router"
 import { apiKey } from "@/features/auth/useApi"
@@ -15,6 +15,18 @@ const session = createSession({ api, naarLogin: () => {} })
 const provide = { [apiKey as symbol]: api, [sessionKey as symbol]: session, [eventSourceKey as symbol]: fakeEventSourceFactory }
 
 describe("App", () => {
+  it("maakt login- en dossierlinks onder /adviseur", async () => {
+    vi.resetModules()
+    vi.stubEnv("BASE_URL", "/adviseur/")
+    try {
+      const { router } = await import("@/router")
+      expect(router.resolve({ name: "login" }).href).toBe("/adviseur/login")
+      expect(router.resolve({ name: "dossier", params: { id: "42" } }).href).toBe("/adviseur/dossiers/42")
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it("toont de topbalk met productnaam op een gewone route", async () => {
     const router = createRouter({ history: createMemoryHistory(), routes })
     await router.push("/dossiers")

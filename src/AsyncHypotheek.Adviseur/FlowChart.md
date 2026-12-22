@@ -7,6 +7,7 @@ processing is asynchronous.
 ```mermaid
 flowchart LR
     Client["HTTP client"]
+    Client --> UI["GET /adviseur and subpaths: embedded UI"]
     Client --> Antiforgery["GET /antiforgery/token"] & Version["GET /version"]
     Client -->|"cookie ah_access"| Api["/api/* (policy Regiseur)"]
     Api --> Me["GET /api/me"]
@@ -66,7 +67,7 @@ flowchart LR
     `hypotheekgever_onbekend`, missing/empty ids 400 `ongeldige_invoer`. Produce is at-least-once; there is no idempotency key
     (a client retry creates a second Dossier). The row appears in the read model asynchronously (UI polls `GET /api/dossiers/{id}`).
   - `POST /api/dossiers/{id}/regiseur` (reassign, decision #29, build #30; implemented here, not in the main API, because the
-    gateway routes everything except `/auth` to Adviseur and Adviseur owns the write endpoints, ADR 0001): body `{regiseurId}`.
+    gateway routes `/api/dossiers` to Adviseur and Adviseur owns the write endpoints, ADR 0001): body `{regiseurId}`.
     404 `dossier_niet_gevonden` if the Dossier is not the caller's (mandatory `RegiseurId` predicate; foreign == unknown),
     400 `ongeldige_invoer` for a missing/empty id, 400 `regiseur_onbekend` if the target is not in `medewerker_namen`; else produces
     `WijzigRegiseur` (wire property `MedewerkerId`, as in the main API) to `dossier-events`, key = `DossierId`, and answers 202
@@ -102,7 +103,7 @@ flowchart LR
   but no longer fed.
 - Other HTTP handling: `GET /antiforgery/token`, `GET /version`, and health
   checks at `/ready`, `/startup`, and `/liveness` (any method), and embedded UI
-  static files with an index.html fallback via `MapUI()` (ADR 0008). OpenAPI and
+  static files with an index.html fallback under `/adviseur` via `MapUI("/adviseur")` (ADR 0008). OpenAPI and
   Scalar (`/openapi`) are mapped only in development or testing.
 - No consumer is registered for `user-errors`.
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
