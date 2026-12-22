@@ -21,7 +21,6 @@ public static class CreateDossier
 {
     public const string Route = "/";
     public const string EventsTopic = "dossier-events";
-    private const string AmsterdamZone = "Europe/Amsterdam";
 
     public sealed record Request(Guid? RegiseurId, Guid? HypotheekgeverId);
 
@@ -49,23 +48,9 @@ public static class CreateDossier
         await producer.ProduceAsync(
             EventsTopic,
             dossierId,
-            new DossierCreated(MedewerkerId.From(regiseurId), Nu(time), HypotheekgeverId.From(hypotheekgeverId)),
+            new DossierCreated(MedewerkerId.From(regiseurId), time.GetUtcNow(), HypotheekgeverId.From(hypotheekgeverId)),
             cancellationToken: cancellationToken);
 
         return TypedResults.Accepted($"/api/dossiers/{dossierId}", new Response(dossierId));
-    }
-
-    /// <summary>Now in Europe/Amsterdam (the offset drives the year in the Dossiernummer); UTC if the zone is unavailable.</summary>
-    internal static DateTimeOffset Nu(TimeProvider time)
-    {
-        var utc = time.GetUtcNow();
-        try
-        {
-            return TimeZoneInfo.ConvertTime(utc, TimeZoneInfo.FindSystemTimeZoneById(AmsterdamZone));
-        }
-        catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return utc;
-        }
     }
 }

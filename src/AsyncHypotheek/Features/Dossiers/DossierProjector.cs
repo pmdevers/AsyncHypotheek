@@ -55,7 +55,7 @@ public class DossierProjector : IAggregateProjector<DossierId, Dossier>, IAggreg
         {
             Id = dossierId,
             Dossiernummer = Dossiernummer.Format(Dossiernummer.JaarVan(@event.AangemaaktOp), partition, offset),
-            AangemaaktOp = @event.AangemaaktOp,
+            AangemaaktOp = @event.AangemaaktOp.ToUniversalTime(),
             RegiseurId = @event.RegiseurId,
             HypotheekgeverId = @event.HypotheekgeverId,
             Financieringen = []
