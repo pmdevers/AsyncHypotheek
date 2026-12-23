@@ -5,7 +5,6 @@ metadata:
   labels:
     app: klant
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: klant
