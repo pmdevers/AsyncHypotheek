@@ -12,8 +12,8 @@ flowchart LR
     Client --> Health & UI
 ```
 
-- `Features/Users/Feature.cs` defines `MapUsers()` with `POST /api/users/` and
-  `GET /api/users/{userId}` backed by the Redis unit of work, but `MapUsers()`
+- `Features/Users/Feature.cs` defines `MapUsers()` with `POST /acceptant/api/users/` and
+  `GET /acceptant/api/users/{userId}` backed by the Redis unit of work, but `MapUsers()`
   is not called in `MiddlewareConfig.cs`, so these routes are not active.
 - OpenAPI (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are
   mapped only in development or testing.

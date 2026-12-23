@@ -6,7 +6,7 @@ public static class Feature
     {
         public WebApplication MapUsers()
         {
-            var group = app.MapGroup("/api/users").WithTags("Users");
+            var group = app.MapGroup("/acceptant/api/users").WithTags("Users");
             group.MapPost(CreateUser.Route, CreateUser.HandleAsync);
             group.MapGet(GetUser.Route, GetUser.HandleAsync);
             return app;

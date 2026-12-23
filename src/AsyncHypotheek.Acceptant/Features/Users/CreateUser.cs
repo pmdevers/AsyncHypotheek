@@ -22,6 +22,6 @@ public static class CreateUser
             PasswordHash = request.PasswordHash
         });
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        return Results.Accepted($"/api/users/{Uri.EscapeDataString(request.UserId)}");
+        return Results.Accepted($"/acceptant/api/users/{Uri.EscapeDataString(request.UserId)}");
     }
 }

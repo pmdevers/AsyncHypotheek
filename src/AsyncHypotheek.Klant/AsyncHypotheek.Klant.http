@@ -17,4 +17,4 @@ GET {{baseUrl}}/startup
 GET {{baseUrl}}/liveness
 
 ### Get user
-GET {{baseUrl}}/api/users/{{userId}}
+GET {{baseUrl}}/klant/api/users/{{userId}}

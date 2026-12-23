@@ -17,6 +17,9 @@ way everywhere.
   `[FromBody]`/`[FromServices]` and a `CancellationToken`), plus `Realtime`,
   `XProjector` and a `Feature.cs` exposing `MapX()` on `WebApplication`.
 - Routes use `app.MapGroup("/api/<plural>").WithTags("<Plural>")`.
+- Portals behind the shared host (Klant, Acceptant) prefix their routes with
+  the portal path (`/klant/api/users`, `/acceptant/api/users`, `/klant/antiforgery`),
+  so the gateway/HTTPRoute can route purely on path prefix (`deploy/production/httproute.yaml`).
 - New features and domain projects follow the `add-feature` and
   `add-domain-project` skills.
 

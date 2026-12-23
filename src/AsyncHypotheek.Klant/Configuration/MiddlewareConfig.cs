@@ -21,7 +21,7 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
-            app.MapAntiForgery();
+            app.MapAntiForgery("/klant");
             app.MapUsers();
             app.MapUI("/klant");
 

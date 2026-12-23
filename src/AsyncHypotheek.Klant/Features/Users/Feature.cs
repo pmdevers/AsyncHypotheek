@@ -12,7 +12,7 @@ public static class Feature
     {
         public void MapUsers()
         {
-            var group = app.MapGroup("/api/users")
+            var group = app.MapGroup("/klant/api/users")
                 .WithTags("Users");
 
             app.MapStream<Email, User>("users")
