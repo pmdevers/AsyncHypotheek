@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../production
+
+patches:
+  - path: patches/hpa.yaml
+    target:
+      kind: HorizontalPodAutoscaler
+      name: adviseur
+  - path: patches/replicas.yaml
+    target:
+      kind: Deployment
+      name: adviseur
+  - path: patches/httproute.yaml
+    target:
+      kind: HTTPRoute
+      name: asynchypotheek

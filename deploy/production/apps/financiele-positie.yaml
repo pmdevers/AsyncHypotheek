@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: financiele-positie
+  labels:
+    app: financiele-positie
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: financiele-positie
+  template:
+    metadata:
+      labels:
+        app: financiele-positie
+    spec:
+      containers:
+        - name: financiele-positie
+          image: ghcr.io/pmdevers/async-hypotheek-financiele-positie:latest
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ConnectionStrings__kafka
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: kafka }
+          startupProbe:
+            httpGet: { path: /startup, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: financiele-positie
+spec:
+  selector:
+    app: financiele-positie
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
