@@ -14,9 +14,17 @@ spec:
       labels:
         app: async-hypotheek
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: async-hypotheek
           image: ghcr.io/pmdevers/async-hypotheek:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 8080

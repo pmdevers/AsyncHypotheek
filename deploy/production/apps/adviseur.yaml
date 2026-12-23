@@ -14,9 +14,17 @@ spec:
       labels:
         app: adviseur
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: adviseur
           image: ghcr.io/pmdevers/async-hypotheek-adviseur:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 8080

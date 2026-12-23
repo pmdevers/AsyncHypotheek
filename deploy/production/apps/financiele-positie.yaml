@@ -14,9 +14,17 @@ spec:
       labels:
         app: financiele-positie
     spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: financiele-positie
           image: ghcr.io/pmdevers/async-hypotheek-financiele-positie:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
           ports:
             - name: http
               containerPort: 8080
