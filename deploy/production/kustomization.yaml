@@ -6,6 +6,7 @@ namespace: asynchypotheek
 resources:
   - namespace.yaml
   - externalsecret.yaml
+  - topics.yaml
   - apps/async-hypotheek.yaml
   - apps/acceptant.yaml
   - apps/adviseur.yaml

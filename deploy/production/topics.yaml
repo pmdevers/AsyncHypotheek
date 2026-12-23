@@ -1,0 +1,253 @@
+# Kafka topics on the shared Redpanda broker, managed by the Redpanda operator.
+# dossier-events: fixed 6 partitions (Dossiernummer embeds partition and offset; never change).
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: user-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: user-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: users
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: dossier-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 6
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: dossier-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: dossiers
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: document-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: document-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: documents
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: medewerker-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: medewerker-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: medewerkers
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: hypotheekgever-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: hypotheekgever-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: hypotheekgevers
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: financiering-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: financiering-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: financiering
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: leningdeel-events
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: leningdeel-errors
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: leningdelen
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
