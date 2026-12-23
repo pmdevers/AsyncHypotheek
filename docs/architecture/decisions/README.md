@@ -18,3 +18,5 @@ extensions are recorded as a dated amendment section and noted in the Status.
 | [0010](0010-test-project-structure.md) | Test project structure |
 | [0011](0011-docker-images-and-semver-pipeline.md) | Docker images and semver release pipeline |
 | [0012](0012-transactional-dossier-publication.md) | Transactional Dossier publication and retry |
+| [0013](0013-gebruikers-rollen-en-profielen.md) | Gebruikers, rollen en profielen (`user-rollen`, Regiseur, invite flow, cutover) |
+| [0014](0014-admin-portal-in-security.md) | Admin portal for user management, hosted by Security |

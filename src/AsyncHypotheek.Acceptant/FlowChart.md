@@ -17,3 +17,16 @@ flowchart LR
   is not called in `MiddlewareConfig.cs`, so these routes are not active.
 - OpenAPI (`GET /openapi/{documentName}.json`) and Scalar (`/openapi`) are
   mapped only in development or testing.
+
+## Planned: AcceptantProfiel from `user-rollen` (not implemented)
+
+Per [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md).
+`MapUsers()`, the stub `User` and `PasswordHash` are removed.
+
+```mermaid
+flowchart LR
+    Rollen@{ shape: h-cyl, label: "user-rollen" }
+    Consumer["user-rollen consumer (role Acceptant only)"]
+    Profiel[("AcceptantProfiel keyed by AcceptantId = SubjectId")]
+    Rollen --> Consumer -->|"upsert / deactivate (Actief=false)"| Profiel
+```

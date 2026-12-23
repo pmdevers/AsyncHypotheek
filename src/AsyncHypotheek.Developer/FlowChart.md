@@ -42,3 +42,6 @@ flowchart LR
 The accepted start request only proves that the command was published. Event
 observation is at-least-once and duplicate topic/offset pairs are ignored.
 SSE uses the shared EventChannel and is not durable.
+
+Planned (ADR 0013, not implemented): the `medewerker-events` / `medewerker-errors`
+observers are removed with the Medewerker feature.

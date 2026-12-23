@@ -171,3 +171,30 @@ flowchart LR
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
 - `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history.
+
+## Planned: AdviseurProfiel and Regiseur (not implemented)
+
+Per [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md).
+The diagram above stays the active behavior until the cutover.
+
+```mermaid
+flowchart LR
+    Rollen@{ shape: h-cyl, label: "user-rollen" }
+    Consumer["user-rollen consumer (role Adviseur only)"]
+    Profiel[("adviseur_profielen keyed by AdviseurId = SubjectId")]
+    Reassign["POST /api/dossiers/{id}/regiseur (ReassignDossier)"]
+    Invite["POST /api/hypotheekgevers/{id}/uitnodigen"]
+    Req@{ shape: h-cyl, label: "hypotheekgever-uitnodigingen" }
+    Rollen --> Consumer --> Profiel
+    Reassign -->|"validate active profile, else 422"| Profiel
+    Invite --> Req
+```
+
+- `medewerkers` consumer and `medewerker_namen` are replaced by `adviseur_profielen`;
+  `GET /api/medewerkers?zoek` becomes an Adviseur search over active profiles.
+- Regiseur scope is `IRegiseurContext.RegiseurId` (token `sub`). `WijzigRegiseur`
+  carries `RegiseurId`. Validation is write-time only; dossiers of a deactivated
+  Adviseur stay and are flagged "Regiseur inactief". The current Regiseur, or any
+  active Adviseur for an inactive Regiseur's dossiers, may reassign.
+- The invite route name is a proposal; the request topic `hypotheekgever-uitnodigingen`
+  is decided. The invite link returns through `UserInvited`.

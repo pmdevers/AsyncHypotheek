@@ -46,3 +46,10 @@ flowchart LR
   niet meer openstaat. Een afwijkend verzoek krijgt geen eerdere uitkomst.
 - Geen HTTP-domeinroutes, legacy-import of publicatie naar `aanvragen`.
   De operationele HTTP-routes tonen alleen gezondheid en schema-gereedheid.
+
+## Gepland: Regiseur zonder Medewerker (niet geïmplementeerd)
+
+Volgens [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md)
+vervangt de bron `medewerkers` (hierboven) het Medewerker-gegeven door een Regiseur-snapshot
+(`SubjectId`, naam, email) uit het lokale `AdviseurProfiel`. `OfferteAanvragen` wordt
+afgewezen als de Regiseur inactief is. Het diagram blijft de actieve situatie tot de cutover.

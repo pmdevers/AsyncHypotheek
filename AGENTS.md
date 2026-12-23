@@ -43,6 +43,8 @@ convention changes.
 - [0010](docs/architecture/decisions/0010-test-project-structure.md) Test project structure
 - [0011](docs/architecture/decisions/0011-docker-images-and-semver-pipeline.md) Docker images and semver pipeline
 - [0012](docs/architecture/decisions/0012-transactional-dossier-publication.md) Dossier submission, durable Kafka publication and retry
+- [0013](docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md) Gebruikers, rollen, `user-rollen`, profielen, Regiseur, invite flow, cutover
+- [0014](docs/architecture/decisions/0014-admin-portal-in-security.md) Admin portal for user management, hosted by Security
 
 # Flowchart maintenance
 

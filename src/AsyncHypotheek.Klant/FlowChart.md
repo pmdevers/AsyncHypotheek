@@ -34,3 +34,20 @@ flowchart LR
 - SSE channels buffer at most 100 messages per subscriber and drop the oldest
 - `EventChannel<T>` broadcasts through Redis pub/sub (`ConnectionStrings:Redis`), so every service instance delivers every event to its SSE clients; delivery is at-most-once.
   messages when full; SSE is not a durable history.
+
+## Planned: KlantProfiel from `user-rollen` (not implemented)
+
+Per [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md).
+The `users` consumer, stub `User` and `PasswordHash` are removed.
+
+```mermaid
+flowchart LR
+    Rollen@{ shape: h-cyl, label: "user-rollen" }
+    Consumer["user-rollen consumer (role Klant only)"]
+    Profiel[("KlantProfiel keyed by KlantId = SubjectId")]
+    Rollen --> Consumer -->|"upsert / deactivate (Actief=false)"| Profiel
+```
+
+- Role present: create or reactivate; absent: deactivate, never delete. Shared
+  fields (`Email`, `Voornaam`, `Achternaam`) are overwritten from each snapshot.
+- Klant resolves "my" dossiers through `Hypotheekgever.KlantSubjectId`.

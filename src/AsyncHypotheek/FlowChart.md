@@ -165,3 +165,14 @@ flowchart LR
   messages when full; SSE is not a durable history.
 - Leningdelen are handled by the separate FinancielePositie service and do not
   update the Financiering aggregate's `Leningdelen` collection.
+
+## Planned: Medewerker removal (not implemented)
+
+Per [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md).
+The Medewerkers subgraph above stays active until the cutover; it is then removed
+entirely: `POST /medewerkers/`, `GET /medewerkers/{id}`, `GET /medewerkers/realtime`,
+`MedewerkerProjector` and the topics `medewerker-events`, `medewerkers` and
+`medewerker-errors`. `Dossier.RegiseurId` becomes the Security `SubjectId`
+(`WijzigRegiseur.MedewerkerId` is renamed `RegiseurId`). `Hypotheekgever` gains an
+optional `KlantSubjectId`, set only by an explicit link event from Security.
+This service does not consume `user-rollen`.

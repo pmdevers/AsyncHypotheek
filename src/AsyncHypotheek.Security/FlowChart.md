@@ -127,3 +127,40 @@ flowchart LR
   `AsyncHypotheekSecurity` database.
 - Not in this slice: account lockout, cleanup of expired refresh tokens, and
   forwarded-header handling for the client IP behind the gateway.
+
+## Planned: rollen and admin portal (not implemented)
+
+Decided in [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md)
+and [ADR 0014](../../docs/architecture/decisions/0014-admin-portal-in-security.md).
+Nothing below is registered yet; the diagram above stays the active behavior until
+the cutover. Remove this section and update the diagram when implemented.
+
+```mermaid
+flowchart LR
+    Beheer["Beheerder (admin portal /beheer)"]
+    Adviseur["Adviseur portal"]
+    Config["Hoofdbeheerder configuration"]
+
+    Cmd["Create and invite / role API (Beheerder-only)"]
+    Sync["HoofdbeheerderSynchronizer (startup)"]
+    Invite["hypotheekgever-uitnodigingen consumer"]
+    UEvents@{ shape: h-cyl, label: "user-events" }
+    Req@{ shape: h-cyl, label: "hypotheekgever-uitnodigingen" }
+    Rollen@{ shape: h-cyl, label: "user-rollen (compacted, key SubjectId)" }
+    Link@{ shape: h-cyl, label: "hypotheekgever-koppelingen" }
+    Proj["UserProjector"]
+
+    Beheer --> Cmd -->|"UserCreated, UserInvited, RolesChanged"| UEvents
+    Config --> Sync -->|"upsert Hoofdbeheerder"| UEvents
+    Adviseur --> Req --> Invite -->|"UserCreated/UserInvited, UserRolToegewezen (Klant)"| UEvents
+    Invite -->|"link event"| Link
+    UEvents --> Proj -->|"snapshot"| Rollen
+```
+
+- Login takes `{ email, password, portal }`; the token carries repeated `role`
+  claims instead of `domain`; `SessionResponse` returns `roles`.
+- `medewerkers`, `ProvisionAdviseur`, `POST /development/adviseurs` provisioning
+  by domain and the `domain:email` key are removed; the event key becomes the
+  normalized email. `users` is no longer consumed by any portal.
+- The link-event topic name `hypotheekgever-koppelingen` is a proposal; fix it
+  during implementation.
