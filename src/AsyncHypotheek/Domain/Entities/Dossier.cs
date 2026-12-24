@@ -1,4 +1,5 @@
 ﻿using AsyncHypotheek.Domain.Entities.Financiering;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 
 namespace AsyncHypotheek.Domain.Entities;
 
@@ -8,7 +9,7 @@ public readonly partial record struct DossierId;
 public record Dossier
 {
     public DossierId Id { get; init; } = DossierId.New();
-    public required string Dossiernummer { get; init; }
+    public required Dossiernummer Dossiernummer { get; init; }
     public required DateTimeOffset AangemaaktOp { get; init; }
     public MedewerkerId RegiseurId { get; init; }
     public HypotheekgeverId HypotheekgeverId { get; init; }

@@ -23,8 +23,8 @@
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.1" />
     <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.8.0" />
     <PackageVersion Include="Microsoft.Extensions.ServiceDiscovery" Version="10.8.0" />
-    <PackageVersion Include="MinimalKafka" Version="0.19.0-alpha002" />
-    <PackageVersion Include="MinimalKafka.Dashboard" Version="0.19.0-alpha002" />
+    <PackageVersion Include="MinimalKafka" Version="0.19.0-alpha003" />
+    <PackageVersion Include="MinimalKafka.Dashboard" Version="0.19.0-alpha003" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageVersion Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.17.0" />
     <PackageVersion Include="OpenTelemetry.Extensions.Hosting" Version="1.17.0" />

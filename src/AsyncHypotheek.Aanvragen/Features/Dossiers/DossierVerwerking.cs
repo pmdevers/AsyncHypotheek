@@ -1,8 +1,8 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text.Json;
 using AsyncHypotheek.Aanvragen.Infrastructure.Storage;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace AsyncHypotheek.Aanvragen.Features.Dossiers;
@@ -113,7 +113,7 @@ public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProv
     private static async Task<string> VolgendNummerAsync(AanvragenDbContext db, CancellationToken ct)
     {
         var nummer = await db.Database.SqlQueryRaw<long>("SELECT nextval('dossiernummer') AS \"Value\"").SingleAsync(ct);
-        return string.Create(CultureInfo.InvariantCulture, $"A-{nummer:D8}");
+        return Dossiernummer.VanAanvraagvolgnummer(nummer).Value;
     }
 
     private static Task<Persoon?> VindPersoonAsync(AanvragenDbContext db, Persoonsoort soort, Guid? id, CancellationToken ct)

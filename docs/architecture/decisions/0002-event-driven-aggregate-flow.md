@@ -21,6 +21,10 @@ projector. Events and state are immutable `sealed record`s. `Apply(key, current,
 event)` returns `ApplyResults<T>`; use `.Fail(...)` for invalid input and
 duplicates.
 
+When a handler needs record metadata, it can also accept `KafkaContext`.
+For example, the legacy `DossierProjector` uses the `DossierCreated` record's
+partition and offset to derive a dossier number that stays stable on replay.
+
 ## Consequences
 - Eventual consistency: a GET may return 404 until projection completes.
 - Consumers must tolerate duplicates and reordering.
