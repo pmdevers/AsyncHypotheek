@@ -1,7 +1,7 @@
 using AsyncHypotheek.Adviseur.Domain;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Hypotheekgevers;
-using AsyncHypotheek.Adviseur.Features.Medewerkers;
+using AsyncHypotheek.Adviseur.Features.Profielen;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 
@@ -11,11 +11,11 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 /// Local declaration of the event on <c>dossier-events</c> (key: <see cref="DossierId"/>). Property names and
 /// order are the wire contract (PascalCase JSON); the Dossier service assigns the Dossiernummer when it projects it.
 /// </summary>
-public sealed record DossierCreated(MedewerkerId RegiseurId, DateTimeOffset AangemaaktOp, HypotheekgeverId HypotheekgeverId);
+public sealed record DossierCreated(RegiseurId RegiseurId, DateTimeOffset AangemaaktOp, HypotheekgeverId HypotheekgeverId);
 
 /// <summary>
 /// <c>POST /api/dossiers</c>: produces <see cref="DossierCreated"/> and answers 202. The Dossier reaches the
-/// read model asynchronously; the client polls <c>GET /api/dossiers/{id}</c>. Any existing Medewerker may be Regiseur.
+/// read model asynchronously; the client polls <c>GET /api/dossiers/{id}</c>. The Regiseur (an Adviseur's SubjectId) must have an active AdviseurProfiel, otherwise 422 (ADR 0013).
 /// </summary>
 public static class CreateDossier
 {
@@ -28,7 +28,7 @@ public static class CreateDossier
 
     public static async Task<IResult> HandleAsync(
         [FromServices] IKafkaProducer producer,
-        [FromServices] MedewerkerQueries medewerkers,
+        [FromServices] AdviseurProfielen profielen,
         [FromServices] HypotheekgeverQueries hypotheekgevers,
         [FromServices] TimeProvider time,
         [FromBody] Request? request,
@@ -38,17 +38,17 @@ public static class CreateDossier
             || request.HypotheekgeverId is not { } hypotheekgeverId || hypotheekgeverId == Guid.Empty)
             return TypedResults.BadRequest(new ApiError(DossierErrorCodes.OngeldigeInvoer, "regiseurId en hypotheekgeverId zijn verplicht."));
 
-        if (!await medewerkers.BestaatAsync(regiseurId, cancellationToken))
-            return TypedResults.BadRequest(new ApiError(DossierErrorCodes.RegiseurOnbekend, "Onbekende Regiseur."));
-
         if (!await hypotheekgevers.BestaatAsync(hypotheekgeverId, cancellationToken))
             return TypedResults.BadRequest(new ApiError(DossierErrorCodes.HypotheekgeverOnbekend, "Onbekende Hypotheekgever."));
+
+        if (await RegiseurControle.ValideerAsync(profielen, regiseurId, cancellationToken) is { } afgewezen)
+            return afgewezen;
 
         var dossierId = DossierId.New();
         await producer.ProduceAsync(
             EventsTopic,
             dossierId,
-            new DossierCreated(MedewerkerId.From(regiseurId), time.GetUtcNow(), HypotheekgeverId.From(hypotheekgeverId)),
+            new DossierCreated(RegiseurId.From(regiseurId), time.GetUtcNow(), HypotheekgeverId.From(hypotheekgeverId)),
             cancellationToken: cancellationToken);
 
         return TypedResults.Accepted($"/api/dossiers/{dossierId}", new Response(dossierId));

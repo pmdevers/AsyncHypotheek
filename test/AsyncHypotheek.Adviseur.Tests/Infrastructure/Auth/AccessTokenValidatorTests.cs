@@ -13,15 +13,15 @@ public class AccessTokenValidatorTests
     }
 
     [Test]
-    public async Task AcceptsValidTokenAndExposesMedewerkerId()
+    public async Task AcceptsValidTokenAndExposesSubject()
     {
         var (harness, validator) = Create();
 
         var result = await validator.ValidateAsync(harness.Issue("k1"), CancellationToken.None);
 
         await Assert.That(result.Status).IsEqualTo(TokenStatus.Valid);
-        await Assert.That(result.Claims!.Subject).IsEqualTo(harness.MedewerkerId);
-        await Assert.That(result.Claims.Domain).IsEqualTo("Adviseur");
+        await Assert.That(result.Claims!.Subject).IsEqualTo(harness.SubjectId);
+        await Assert.That(result.Claims.Roles).Contains("Adviseur");
     }
 
     [Test]
@@ -42,7 +42,7 @@ public class AccessTokenValidatorTests
         var (harness, validator) = Create();
         var parts = harness.Issue("k1").Split('.');
         var forged = System.Text.Encoding.UTF8.GetString(System.Buffers.Text.Base64Url.DecodeFromChars(parts[1]))
-            .Replace(harness.MedewerkerId.ToString(), Guid.NewGuid().ToString());
+            .Replace(harness.SubjectId.ToString(), Guid.NewGuid().ToString());
         var token = $"{parts[0]}.{System.Buffers.Text.Base64Url.EncodeToString(System.Text.Encoding.UTF8.GetBytes(forged))}.{parts[2]}";
 
         var result = await validator.ValidateAsync(token, CancellationToken.None);

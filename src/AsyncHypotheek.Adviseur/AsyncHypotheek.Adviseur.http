@@ -1,7 +1,7 @@
 @baseUrl = http://localhost:11528
 @gatewayUrl = https://localhost:40893
 @xsrfToken = replace-with-token-from-antiforgery-response
-@medewerkerId = 0198a1b2-0000-7000-8000-000000000001
+@regiseurId = 0198a1b2-0000-7000-8000-000000000001
 @hypotheekgeverId = 00000000-0000-0000-0000-000000000001
 @dossierId = 00000000-0000-0000-0000-000000000002
 
@@ -38,7 +38,7 @@ Content-Type: application/json
 X-XSRF-TOKEN: {{xsrfToken}}
 
 {
-  "regiseurId": "{{medewerkerId}}",
+  "regiseurId": "{{regiseurId}}",
   "hypotheekgeverId": "{{hypotheekgeverId}}"
 }
 
@@ -48,7 +48,7 @@ Content-Type: application/json
 X-XSRF-TOKEN: {{xsrfToken}}
 
 {
-  "regiseurId": "{{medewerkerId}}"
+  "regiseurId": "{{regiseurId}}"
 }
 
 ### Dossier realtime
@@ -68,8 +68,8 @@ X-XSRF-TOKEN: {{xsrfToken}}
   "achternaam": "Jansen"
 }
 
-### Search Medewerkers
-GET {{gatewayUrl}}/api/medewerkers?zoek=Jansen
+### Search Adviseurs
+GET {{gatewayUrl}}/api/adviseurs?zoek=Jansen
 
 ### Version
 GET {{gatewayUrl}}/version

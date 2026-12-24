@@ -2,7 +2,7 @@ using AsyncHypotheek.Adviseur.Features.AntiForgery;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
 using AsyncHypotheek.Adviseur.Features.Hypotheekgevers;
-using AsyncHypotheek.Adviseur.Features.Medewerkers;
+using AsyncHypotheek.Adviseur.Features.Profielen;
 using AsyncHypotheek.Adviseur.Features.Version;
 using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
@@ -32,7 +32,7 @@ public static class MiddlewareConfig
             var api = app.MapApi();
             app.MapDossiers(api);
             app.MapHypotheekgevers(api);
-            app.MapMedewerkers(api);
+            app.MapAdviseurs(api);
             app.MapVersion();
             app.MapUI("/adviseur");
 

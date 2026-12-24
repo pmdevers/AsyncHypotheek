@@ -25,7 +25,7 @@ async function opzet() {
   fake.on("GET", "/auth/antiforgery/token", text("token"))
   fake.on("GET", "/auth/me", json({}))
   fake.on("GET", "/api/hypotheekgevers?zoek=", json([hypotheekgever]))
-  fake.on("GET", "/api/medewerkers?zoek=", json([{ id: ik, naam: "Anna de Vries" }, { id: "22", naam: "Piet Bakker" }]))
+  fake.on("GET", "/api/adviseurs?zoek=", json([{ id: ik, naam: "Anna de Vries" }, { id: "22", naam: "Piet Bakker" }]))
   const api = createApiClient({ fetch: fake.fetch })
   const router = createRouter({ history: createMemoryHistory(), routes: [...routes] })
   await router.push("/dossiers")
@@ -75,7 +75,7 @@ describe("NieuwDossierSheet", () => {
     document.body.innerHTML = ""
   })
 
-  it("opent vanaf de knop met de ingelogde Medewerker als Regiseur", async () => {
+  it("opent vanaf de knop met de ingelogde Adviseur als Regiseur", async () => {
     const o = await opzet()
     expect(sheet()).toBeNull()
     await openen(o)
@@ -165,14 +165,14 @@ describe("NieuwDossierSheet", () => {
     await typ("nieuw-achternaam", "Bakker")
     klik("[data-testid=aanmaken]")
     await tijd(500)
-    expect(document.body.querySelector("[data-testid=nieuw-fout]")!.textContent).toContain("Deze Medewerker bestaat niet (meer)")
+    expect(document.body.querySelector("[data-testid=nieuw-fout]")!.textContent).toContain("Deze Adviseur bestaat niet (meer)")
     klik("[data-testid=aanmaken]")
     await tijd(1_000)
     expect(o.fake.count("POST", "/api/hypotheekgevers")).toBe(1)
     expect(o.router.currentRoute.value.path).toBe(`/dossiers/${dossierId}`)
   })
 
-  it("kiest een andere Regiseur uit de Medewerker-lijst", async () => {
+  it("kiest een andere Regiseur uit de Adviseur-lijst", async () => {
     const o = await opzet()
     await openen(o)
     veld("nieuw-regiseur").dispatchEvent(new FocusEvent("focus"))

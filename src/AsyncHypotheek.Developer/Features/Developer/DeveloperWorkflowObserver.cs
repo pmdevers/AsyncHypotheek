@@ -6,13 +6,6 @@ namespace AsyncHypotheek.Developer.Features.Developer;
 
 public static class DeveloperWorkflowObserver
 {
-    public static Task HandleMedewerkerAsync(
-        [MinimalKafka.Attributes.FromServices] DeveloperWorkflowService service,
-        [MinimalKafka.Attributes.FromValue] MedewerkerCreated value,
-        KafkaContext context, CancellationToken cancellationToken) =>
-        service.ObserveAsync(context, "MedewerkerCreated", nameof(MedewerkerCreated),
-            DeveloperWorkflowJson.Serialize(value), cancellationToken);
-
     public static async Task HandleUserAsync(
         [MinimalKafka.Attributes.FromServices] DeveloperWorkflowService service,
         KafkaContext context, CancellationToken cancellationToken)

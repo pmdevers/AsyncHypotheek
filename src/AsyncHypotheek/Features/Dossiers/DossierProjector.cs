@@ -67,7 +67,7 @@ public class DossierProjector : IAggregateProjector<DossierId, Dossier>, IAggreg
     {
         var newDossier = dossier with
         {
-            RegiseurId = @event.MedewerkerId
+            RegiseurId = @event.RegiseurId
         };
         return newDossier;
     }
@@ -89,13 +89,14 @@ public class DossierProjector : IAggregateProjector<DossierId, Dossier>, IAggreg
     {
         var newDossier = dossier with
         {
-            OfferteAangevraagdDoor = @event.MedewerkerId
+            OfferteAangevraagdDoor = @event.RegiseurId
         };
         return newDossier;
     }
 }
 
-public record DossierCreated(MedewerkerId RegiseurId, DateTimeOffset AangemaaktOp, HypotheekgeverId HypotheekgeverId = default);
-public record WijzigRegiseur(MedewerkerId MedewerkerId);
-public record OfferteAangevraagd(MedewerkerId MedewerkerId);
+public record DossierCreated(RegiseurId RegiseurId, DateTimeOffset AangemaaktOp, HypotheekgeverId HypotheekgeverId = default);
+/// <summary>Hands the Dossier to another Regiseur (an Adviseur's SubjectId).</summary>
+public record WijzigRegiseur(RegiseurId RegiseurId);
+public record OfferteAangevraagd(RegiseurId RegiseurId);
 public record FinancieringToegevoegd(FinancieringId FinancieringId);

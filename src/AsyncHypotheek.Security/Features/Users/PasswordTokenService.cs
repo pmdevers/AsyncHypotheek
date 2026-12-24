@@ -30,6 +30,17 @@ public class PasswordTokenService(AppDbContext context, TimeProvider time, IOpti
         return new IssuedToken(token, expiresAt);
     }
 
+    /// <summary>Marks every outstanding token of the user consumed (reissue); the caller saves.</summary>
+    public async Task InvalidateOutstandingAsync(UserKey user, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var outstanding = await context.PasswordTokens
+            .Where(x => x.UserId == user && x.ConsumedAt == null && x.ExpiresAt > now)
+            .ToListAsync(cancellationToken);
+        foreach (var token in outstanding)
+            token.ConsumedAt = now;
+    }
+
     public Task<bool> HasOutstandingAsync(UserKey user, CancellationToken cancellationToken)
     {
         var now = time.GetUtcNow();

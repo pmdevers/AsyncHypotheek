@@ -30,7 +30,8 @@ public class OfferteAanvragen
             return Results.NotFound($"Financiering {request.FinancieringId} not found for dossier {dossierId}");
         }
 
-        var medewerker = await uow.GetRepository<Medewerker, MedewerkerId>().TryFindAsync(dossier.RegiseurId, cancellationToken);
+        // This service has no Adviseur profile (ADR 0013: only the Adviseur portal consumes user-rollen), so the
+        // legacy "aanvragen" message carries the Regiseur's SubjectId only. The Regiseur snapshot lives in the Aanvragen service flow.
         var hypotheekgever = await uow.GetRepository<Hypotheekgever, HypotheekgeverId>().TryFindAsync(dossier.HypotheekgeverId, cancellationToken);
         var financiering = await uow.GetRepository<Financiering, FinancieringId>().TryFindAsync(request.FinancieringId, cancellationToken);
 
@@ -39,7 +40,7 @@ public class OfferteAanvragen
         var aanvraag = new Aanvraag(
             dossierId,
             result.Offset,
-            medewerker,
+            dossier.RegiseurId,
             hypotheekgever,
             financiering
         );
@@ -51,7 +52,7 @@ public class OfferteAanvragen
     public record Aanvraag(
         DossierId Id,
         long offsetId,
-        Medewerker Medewerker,
+        RegiseurId RegiseurId,
         Hypotheekgever Hypotheekgever,
         Financiering Financiering
     );

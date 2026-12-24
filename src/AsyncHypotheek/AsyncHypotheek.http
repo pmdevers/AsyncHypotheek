@@ -1,6 +1,5 @@
 @baseUrl = http://localhost:11534
 @email = jane@example.com
-@medewerkerId = 0198a1b2-0000-7000-8000-000000000001
 @hypotheekgeverId = 00000000-0000-0000-0000-000000000001
 @dossierId = 00000000-0000-0000-0000-000000000002
 @financieringId = 00000000-0000-0000-0000-000000000003
@@ -23,23 +22,6 @@ GET {{baseUrl}}/liveness
 
 ### Antiforgery token
 GET {{baseUrl}}/antiforgery/token
-
-### Create Medewerker
-POST {{baseUrl}}/medewerkers
-Content-Type: application/json
-
-{
-  "voornaam": "Jane",
-  "achternaam": "Jansen",
-  "email": "{{email}}"
-}
-
-### Get Medewerker
-GET {{baseUrl}}/medewerkers/{{medewerkerId}}
-
-### Medewerker realtime
-GET {{baseUrl}}/medewerkers/realtime
-Accept: text/event-stream
 
 ### Create Hypotheekgever
 POST {{baseUrl}}/hypotheekgevers

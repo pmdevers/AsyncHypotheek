@@ -1,0 +1,99 @@
+{
+  "app": {
+    "naam": "AsyncHypotheek Beheer"
+  },
+  "navigatie": {
+    "gebruikers": "Gebruikers",
+    "gebruikersmenu": "Gebruikersmenu",
+    "uitloggen": "Uitloggen"
+  },
+  "auth": {
+    "inloggen": "Inloggen",
+    "email": "E-mailadres",
+    "wachtwoord": "Wachtwoord",
+    "wachtOpnieuw": "Te veel pogingen, probeer het over {seconden} seconden opnieuw."
+  },
+  "geenToegang": {
+    "titel": "Geen toegang",
+    "uitleg": "Uw account heeft de rol Beheerder nodig voor dit portaal."
+  },
+  "rollen": {
+    "Klant": "Klant",
+    "Adviseur": "Adviseur",
+    "Acceptant": "Acceptant",
+    "Beheerder": "Beheerder"
+  },
+  "gebruikers": {
+    "titel": "Gebruikers",
+    "zoeken": "Zoeken",
+    "zoekLabel": "Zoeken op e-mailadres of naam",
+    "zoekPlaceholder": "E-mailadres of naam",
+    "vernieuwen": "Vernieuwen",
+    "laden": "Gebruikers laden…",
+    "geenGebruikers": "Er zijn nog geen Gebruikers.",
+    "geenResultaten": "Geen Gebruikers gevonden voor deze zoekopdracht.",
+    "pagina": "Pagina {pagina} van {totaal}",
+    "vorige": "Vorige",
+    "volgende": "Volgende",
+    "kolommen": {
+      "email": "E-mailadres",
+      "naam": "Naam",
+      "rollen": "Rollen",
+      "status": "Status",
+      "acties": "Acties"
+    },
+    "status": {
+      "Actief": "Actief",
+      "Uitgenodigd": "Uitgenodigd",
+      "Gedeactiveerd": "Inactief"
+    },
+    "systeem": "Systeem",
+    "systeemUitleg": "De Hoofdbeheerder is een systeemgebruiker en kan niet worden gewijzigd.",
+    "eigenAccount": "Uw account",
+    "eigenAccountUitleg": "U kunt uw eigen account niet wijzigen.",
+    "rolToevoegen": "Rol {rol} toewijzen aan {email}",
+    "rolVerwijderen": "Rol {rol} verwijderen van {email}",
+    "deactiveren": "Deactiveren",
+    "activeren": "Heractiveren",
+    "uitnodigingOpnieuw": "Nieuwe uitnodiging"
+  },
+  "nieuweGebruiker": {
+    "titel": "Gebruiker uitnodigen",
+    "openen": "Nieuwe Gebruiker",
+    "annuleren": "Annuleren",
+    "email": "E-mailadres",
+    "voornaam": "Voornaam",
+    "achternaam": "Achternaam",
+    "rollen": "Rollen",
+    "rolVerplicht": "Kies minimaal één rol.",
+    "aanmaken": "Aanmaken en uitnodigen"
+  },
+  "uitnodiging": {
+    "titel": "Uitnodigingslink voor {email}",
+    "eenmalig": "Deze link wordt maar één keer getoond. Kopieer hem nu en geef hem door aan de Gebruiker; er wordt geen e-mail verstuurd.",
+    "verlooptOp": "Verloopt op {datum}",
+    "linkLabel": "Uitnodigingslink",
+    "kopieren": "Kopieer link",
+    "gekopieerd": "Gekopieerd",
+    "kopierenMislukt": "Kopiëren is niet gelukt, selecteer de link en kopieer hem handmatig.",
+    "sluiten": "Sluiten"
+  },
+  "fouten": {
+    "onbekend": "Er ging iets mis, probeer het later opnieuw.",
+    "onjuiste_gegevens": "Onjuiste gegevens.",
+    "te_veel_pogingen": "Te veel pogingen, probeer het later opnieuw.",
+    "niet_ingelogd": "U bent niet ingelogd.",
+    "token_verlopen": "Uw sessie is verlopen, log opnieuw in.",
+    "token_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
+    "sessie_ongeldig": "Uw sessie is ongeldig, log opnieuw in.",
+    "sessie_verlopen": "Uw sessie is verlopen, log opnieuw in.",
+    "antiforgery_ongeldig": "De aanvraag kon niet worden geverifieerd, probeer het opnieuw.",
+    "geen_toegang": "U heeft hier geen toegang toe.",
+    "ongeldige_invoer": "Controleer de ingevulde gegevens.",
+    "gebruiker_bestaat": "Er bestaat al een Gebruiker met dit e-mailadres; voeg de rol toe aan die Gebruiker.",
+    "gebruiker_niet_gevonden": "Deze Gebruiker bestaat niet (meer), vernieuw de lijst.",
+    "eigen_rollen_onwijzigbaar": "U kunt uw eigen account niet wijzigen.",
+    "systeemgebruiker_onwijzigbaar": "De Hoofdbeheerder kan niet worden gewijzigd.",
+    "laatste_rol": "Een Gebruiker houdt minimaal één rol."
+  }
+}

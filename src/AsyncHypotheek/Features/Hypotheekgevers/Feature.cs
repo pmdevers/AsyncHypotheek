@@ -10,6 +10,7 @@ public static class Feature
         public void MapHypotheekgevers()
         {
             app.MapTopic(Consumer.Topic, Consumer.Handle);
+            app.MapTopic(LinkConsumer.Topic, LinkConsumer.Handle);
             app.MapProjector<HypotheekgeverProjector>(x =>
             {
                 x.EventsTopic = HypotheekgeverProjector.EventsTopic;

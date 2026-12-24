@@ -27,7 +27,7 @@ public class SetPasswordTests
 
         public async Task<Fixture> InviteAsync()
         {
-            User = new User { UserId = UserKey.Create(UserDomain.Adviseur, "jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane" };
+            User = new User { UserId = UserKey.Create("jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane", Rollen = [Rol.Adviseur] };
             Harness.Db.Users.Add(User);
             Token = Tokens.Issue(User.UserId).Token;
             await Harness.Db.SaveChangesAsync();
@@ -111,15 +111,15 @@ public class SetPasswordTests
     public async Task InvitedUserWithoutPasswordCannotLogIn()
     {
         using var h = new IdentityHarness();
-        h.Db.Users.Add(new User { UserId = UserKey.Create(UserDomain.Adviseur, "jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane" });
+        h.Db.Users.Add(new User { UserId = UserKey.Create("jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane", Rollen = [Rol.Adviseur] });
         await h.Db.SaveChangesAsync();
 
         var result = (JsonHttpResult<ApiError>)await h.LoginAsync(
-            IdentityHarness.NewContext(), UserDomain.Adviseur, "jane@example.com", "");
+            IdentityHarness.NewContext(), Portal.Adviseur, "jane@example.com", "");
 
         await Assert.That(result.StatusCode).IsEqualTo(401);
         var withPassword = (JsonHttpResult<ApiError>)await h.LoginAsync(
-            IdentityHarness.NewContext(), UserDomain.Adviseur, "jane@example.com", IdentityHarness.Password);
+            IdentityHarness.NewContext(), Portal.Adviseur, "jane@example.com", IdentityHarness.Password);
         await Assert.That(withPassword.Value!.Code).IsEqualTo(ErrorCodes.OnjuisteGegevens);
     }
 }

@@ -3,7 +3,6 @@
 ```mermaid
 flowchart LR
     verzoeken@{ shape: h-cyl, label: "dossier-verzoeken" }
-    medewerker@{ shape: h-cyl, label: "medewerkers" }
     hypotheekgever@{ shape: h-cyl, label: "hypotheekgevers" }
     financieringsbeeld@{ shape: h-cyl, label: "dossier-financieringsbeelden" }
     aanvragen@{ shape: h-cyl, label: "dossier-aanvragen" }
@@ -13,7 +12,7 @@ flowchart LR
 
     subgraph service["Aanvragen"]
         besluiten["Dossierverwerking: autorisatie en dossieracties"]
-        bronnen["Bronprojecties: betrokkenen en bevestigde financiële versies"]
+        bronnen["Bronprojecties: hypotheekgevers en bevestigde financiële versies"]
         relais["Outboxrelay: herlevering tot Kafka bevestigt"]
         db[("PostgreSQL: aanvragendb (dossiers, inbox, bronstanden, outbox)")]
         gereed["GET /ready, /startup, /health"]
@@ -21,7 +20,6 @@ flowchart LR
     end
 
     verzoeken --> besluiten
-    medewerker --> bronnen
     hypotheekgever --> bronnen
     financieringsbeeld --> bronnen
     bronnen <--> db
@@ -47,9 +45,13 @@ flowchart LR
 - Geen HTTP-domeinroutes, legacy-import of publicatie naar `aanvragen`.
   De operationele HTTP-routes tonen alleen gezondheid en schema-gereedheid.
 
-## Gepland: Regiseur zonder Medewerker (niet geïmplementeerd)
+## Regiseur in het verzoek (ADR 0013 stap 3, actief)
 
-Volgens [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md)
-vervangt de bron `medewerkers` (hierboven) het Medewerker-gegeven door een Regiseur-snapshot
-(`SubjectId`, naam, email) uit het lokale `AdviseurProfiel`. `OfferteAanvragen` wordt
-afgewezen als de Regiseur inactief is. Het diagram blijft de actieve situatie tot de cutover.
+Aanvragen consumeert niet langer de bronnen voor Regiseurs (`user-rollen`). Het HMAC-getekende
+`DossierVerzoek` draagt een Regiseur-snapshot (`RegisseurBijIndiening`: `RegiseurId`, naam,
+email) die het Adviseur-portaal vooraf valideert tegen het actieve `AdviseurProfiel`
+(422 als de Adviseur inactief is). Bij `OfferteAanvragen` wordt de snapshot in het
+Dossierbeeld bij indiening bevroren; de actor moet de Regiseur uit het verzoek zijn.
+`RegisseurWijzigen` mag door de huidige Regiseur, of door een andere Adviseur als het verzoek
+`OvernameVan` (de door het portaal als inactief geziene Regiseur) de huidige Regiseur van het
+Dossier noemt. Verwerking is at-least-once en idempotent per `VerzoekId`; geen exactly-once.

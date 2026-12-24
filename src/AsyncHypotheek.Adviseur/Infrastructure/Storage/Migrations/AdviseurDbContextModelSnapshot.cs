@@ -36,12 +36,6 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Storage.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("aantal_financieringen");
 
-                    b.Property<long>("Versie")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint")
-                        .HasDefaultValue(0L)
-                        .HasColumnName("versie");
-
                     b.Property<string>("Dossiernummer")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -66,6 +60,12 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Storage.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("regiseur_id");
 
+                    b.Property<bool>("RegiseurInactief")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("regiseur_inactief");
+
                     b.Property<string>("RegiseurNaam")
                         .IsRequired()
                         .HasColumnType("text")
@@ -76,6 +76,12 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Storage.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("status");
+
+                    b.Property<long>("Versie")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("versie");
 
                     b.HasKey("Id");
 
@@ -110,20 +116,38 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Storage.Migrations
                     b.ToTable("hypotheekgever_namen", (string)null);
                 });
 
-            modelBuilder.Entity("AsyncHypotheek.Adviseur.Features.Dossiers.MedewerkerNaam", b =>
+            modelBuilder.Entity("AsyncHypotheek.Adviseur.Features.Profielen.AdviseurProfiel", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<string>("Naam")
+                    b.Property<string>("Achternaam")
                         .IsRequired()
                         .HasColumnType("text")
-                        .HasColumnName("naam");
+                        .HasColumnName("achternaam");
+
+                    b.Property<bool>("Actief")
+                        .HasColumnType("boolean")
+                        .HasColumnName("actief");
+
+                    b.Property<DateTimeOffset>("Bijgewerkt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("bijgewerkt");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("email");
+
+                    b.Property<string>("Voornaam")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("voornaam");
 
                     b.HasKey("Id");
 
-                    b.ToTable("medewerker_namen", (string)null);
+                    b.ToTable("adviseur_profielen", (string)null);
                 });
 #pragma warning restore 612, 618
         }

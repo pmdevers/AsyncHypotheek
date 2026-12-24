@@ -17,15 +17,15 @@ const id = aDossier().dossierId
 const lijstUrl = "/api/dossiers?sorteer=aangemaakt&pagina=1&grootte=25"
 const ikId = aSessie().subjectId
 const piet = { id: "44444444-4444-4444-4444-444444444444", naam: "Piet Pieters" }
-const medewerkers = [{ id: ikId, naam: "Anna de Vries" }, piet]
+const adviseurs = [{ id: ikId, naam: "Anna de Vries" }, piet]
 
 async function opzet(overdracht: Response = json({ dossierId: id, regiseurId: piet.id }, 202)) {
   FakeEventSource.reset()
   const fake = createFakeFetch()
   fake.on("GET", lijstUrl, json(aDossierPagina([aDossier()])))
   fake.on("GET", `/api/dossiers/${id}`, json(aDossierDetail()))
-  fake.on("GET", "/api/medewerkers", json(medewerkers))
-  fake.on("GET", "/api/medewerkers?zoek=pie", json([piet]))
+  fake.on("GET", "/api/adviseurs", json(adviseurs))
+  fake.on("GET", "/api/adviseurs?zoek=pie", json([piet]))
   fake.on("GET", "/auth/antiforgery/token", text("token"))
   fake.on("POST", `/api/dossiers/${id}/regiseur`, overdracht)
   const router = createRouter({ history: createMemoryHistory(), routes: [...routes] })
@@ -81,7 +81,7 @@ describe("Dossier overdragen", () => {
     await vi.advanceTimersByTimeAsync(300)
     vi.useRealTimers()
     await flushPromises()
-    expect(o.fake.count("GET", "/api/medewerkers?zoek=pie")).toBe(1)
+    expect(o.fake.count("GET", "/api/adviseurs?zoek=pie")).toBe(1)
     sluit(o.wrapper)
   })
 

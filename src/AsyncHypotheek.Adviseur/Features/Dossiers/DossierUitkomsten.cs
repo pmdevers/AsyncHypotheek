@@ -16,7 +16,7 @@ public sealed class DossierUitkomsten(IDistributedCache cache)
         CancellationToken cancellationToken)
     {
         http.Response.Headers.CacheControl = "no-store";
-        var uitkomst = await uitkomsten.VindAsync(regiseur.MedewerkerId, verzoekId, cancellationToken);
+        var uitkomst = await uitkomsten.VindAsync(regiseur.RegiseurId, verzoekId, cancellationToken);
         return uitkomst is null ? TypedResults.NotFound() : TypedResults.Ok(uitkomst);
     }
 

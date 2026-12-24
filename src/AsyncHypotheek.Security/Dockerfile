@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # Build context: repository root (docker build -f src/AsyncHypotheek.Security/Dockerfile .)
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+COPY --from=oven/bun:1 /usr/local/bin/bun /usr/local/bin/bun
 WORKDIR /src
 COPY global.json Directory.Build.props Directory.Packages.props NuGet.config ./
 COPY src/ src/

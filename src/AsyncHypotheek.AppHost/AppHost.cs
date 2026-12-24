@@ -1,6 +1,7 @@
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
+using AsyncHypotheek.Shared.Contracts.Gebruikers;
 using Microsoft.Extensions.Configuration;
 using Yarp.ReverseProxy.Configuration;
 using Yarp.ReverseProxy.Forwarder;
@@ -38,9 +39,9 @@ var kafka = builder.AddRedPanda("kafka")
 string[] topics =
 [
     "user-events", "user-errors", "users",
+    GebruikerTopics.UserRollen, GebruikerTopics.HypotheekgeverUitnodigingen, GebruikerTopics.HypotheekgeverKoppelingen,
     "dossier-events", "dossier-errors", AanvraagTopics.Dossiers,
     "document-events", "document-errors", "documents",
-    "medewerker-events", "medewerker-errors", "medewerkers",
     "hypotheekgever-events", "hypotheekgever-errors", "hypotheekgevers",
     "financiering-events", "financiering-errors", "financiering",
     "leningdeel-events", "leningdeel-errors", "leningdelen",
@@ -53,7 +54,8 @@ if (aanvragenEnabled)
 // so the count must not change (see issue #33).
 var createTopics = $"for topic in {string.Join(" ", topics)}; do " +
     "partitions=(); [[ \"$topic\" == dossier-events ]] && partitions=(--partitions 6); " +
-    "if output=$(rpk topic create \"$topic\" \"${partitions[@]}\" --brokers kafka:29092 2>&1); then " +
+    "config=(); [[ \"$topic\" == user-rollen ]] && config=(-c cleanup.policy=compact); " +
+    "if output=$(rpk topic create \"$topic\" \"${partitions[@]}\" \"${config[@]}\" --brokers kafka:29092 2>&1); then " +
     "printf '%s\\n' \"$output\"; " +
     "elif [[ \"$output\" == *\"TOPIC_ALREADY_EXISTS:\"* ]]; then " +
     "printf '%s\\n' \"$output\"; " +
@@ -93,6 +95,10 @@ var acceptant = builder.AddDotnetProject("acceptant", "../AsyncHypotheek.Accepta
 var security = builder.AddDotnetProject("security", "../AsyncHypotheek.Security/AsyncHypotheek.Security.csproj")
     .WithReference(securityDb)
     .WithReference(kafka)
+    // The Hoofdbeheerder (ADR 0013) is configured from parameters; the password is a secret
+    // (AppHost user secrets "Parameters:hoofdbeheerder-password"), never part of the source.
+    .WithEnvironment("Hoofdbeheerder__Email", builder.AddParameter("hoofdbeheerder-email"))
+    .WithEnvironment("Hoofdbeheerder__Password", builder.AddParameter("hoofdbeheerder-password", secret: true))
     .WaitFor(securityDb)
     .WaitFor(kafka)
     .WaitForCompletion(kafkaInit);
@@ -186,6 +192,7 @@ builder.AddYarp("gateway")
             .WithTransformResponseHeader("X-Accel-Buffering", "no", append: false, ResponseCondition.Always);
 
         yarp.AddRoute("/auth/{**catch-all}", security);
+        yarp.AddRoute("/beheer/{**catch-all}", security);
         yarp.AddRoute("/api/developer/workflows/realtime", developerSseCluster)
             .WithMatchHeaders(new RouteHeader
             {

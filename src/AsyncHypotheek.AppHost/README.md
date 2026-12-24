@@ -33,7 +33,7 @@ Keep the keys outside version control and stable while replaying retained messag
 
 Open Adviseur through the gateway. Use the
 [local Adviseur login flow](../../docs/development/adviseur-login.md) to
-provision a Medewerker, and create a Hypotheekgever via the main API. The
+log in with the seeded Adviseur, and create a Hypotheekgever via the Adviseur API. The
 Adviseur portal sends authenticated commands; a `202` acknowledges receipt,
 not the business outcome. The main API's legacy Dossier routes and projector
 are disabled in this profile. `dossiers` remains the Adviseur state feed.
@@ -71,7 +71,7 @@ together (a partial reset leaves the read model and the topics out of sync):
 The Adviseur read model lives in its own Postgres database `adviseurdb`
 (`AsyncHypotheekAdviseur`, `WithReference`/`WaitFor` on the `adviseur` resource;
 the connection string is `ConnectionStrings:adviseurdb`). It is fully derived
-from the `dossiers`, `medewerkers` and `hypotheekgevers` state topics: to rebuild
+from the `dossiers` and `hypotheekgevers` state topics and the `user-rollen` topic: to rebuild
 it, drop the `AsyncHypotheekAdviseur` database and reset the consumer group
 offsets of `adviseur` (or delete the group) so the topics are replayed from the
 start; the migration recreates the schema on startup. The `adviseur` consumers
@@ -80,8 +80,19 @@ when resetting Postgres.
 
 The Developer workflow read model lives in `developerdb`
 (`AsyncHypotheekDeveloper`) and is rebuilt from the Developer service's
-migrations. It observes medewerker and user event/error topics and produces
-`medewerker-events`.
+migrations. It only observes the `user-events` and `user-errors` topics and is
+effectively obsolete (ADR 0013 step 3); it can be deleted later.
+
+## Hoofdbeheerder and admin portal
+
+Security upserts the Hoofdbeheerder (ADR 0013) at startup from two AppHost
+parameters: `hoofdbeheerder-email` and `hoofdbeheerder-password` (secret). They
+reach the `security` resource as `Hoofdbeheerder__Email` and
+`Hoofdbeheerder__Password`. Set them outside source control, for example with
+`dotnet user-secrets set "Parameters:hoofdbeheerder-password" "<password>" --project src/AsyncHypotheek.AppHost`
+(at least 12 characters). In production the values come from the
+`asynchypotheek-hoofdbeheerder` ExternalSecret. The Hoofdbeheerder logs in to the
+admin portal at `/beheer` (login portal `beheer`).
 
 ## Gateway (single origin)
 
@@ -95,6 +106,7 @@ It does not carry service-to-service traffic.
 | Adviseur SSE | `/api/dossiers/stream` with `Accept: text/event-stream` | `adviseur` |
 | Developer SSE | `/api/developer/workflows/realtime` with `Accept: text/event-stream` | `developer` |
 | Auth | `/auth/{**catch-all}` (prefix kept) | `security` |
+| Admin portal | `/beheer/{**catch-all}` | `security` |
 | Developer API | `/api/developer/{**catch-all}` | `developer` |
 | Portals | `/klant`, `/developer`, `/adviseur`, `/acceptant` and their subpaths | respective portal service |
 | Default | `/{**catch-all}` (e.g. Adviseur `/api/*`) | `adviseur` |

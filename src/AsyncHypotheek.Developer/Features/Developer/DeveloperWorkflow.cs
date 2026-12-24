@@ -4,11 +4,9 @@ namespace AsyncHypotheek.Developer.Features.Developer;
 
 public static class DeveloperWorkflowConstants
 {
-    public const string AdviseurAanmakenAction = "adviseur-aanmaken";
     public const string ActionVersion = "1";
     public const string Pending = "Pending";
     public const string CommandPublished = "CommandPublished";
-    public const string MedewerkerCreated = "MedewerkerCreated";
     public const string UserInvited = "UserInvited";
     public const string Rejected = "Rejected";
     public const string Failed = "Failed";
@@ -30,7 +28,6 @@ public sealed class DeveloperWorkflow
     public int Version { get; set; }
     public bool Terminal { get; set; }
     public bool ReconciliationPending { get; set; }
-    public string? MedewerkerId { get; set; }
     public string? IdempotencyKey { get; set; }
     public string? CorrelationId { get; set; }
     public string? LastErrorCode { get; set; }
@@ -56,11 +53,6 @@ public sealed class DeveloperWorkflowStep
 }
 
 public sealed record DeveloperWorkflowUpdate(Guid WorkflowId, string Status, int Version, string? ChangedStep, string? Summary);
-public sealed record DeveloperActionDescriptor(string Key, string Version, string Title, string Capability,
-    IReadOnlyList<DeveloperActionField> Fields, IReadOnlyList<string> ExpectedStatuses, bool CanRetryPublishFailure);
-public sealed record DeveloperActionField(string Name, string Type, bool Required, string ValidationCode);
-public sealed record StartAdviseurAanmakenRequest(string? Voornaam, string? Achternaam, string? Email, string? IdempotencyKey);
-public sealed record StartAdviseurAanmakenResponse(Guid ActionId, Guid WorkflowId, string Status);
 public sealed record DeveloperWorkflowQuery(string? ActionKey, string? Status, DateTimeOffset? Since, int Limit = 50);
 
 public static class DeveloperWorkflowJson

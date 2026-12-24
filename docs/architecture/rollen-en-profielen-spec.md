@@ -2,9 +2,11 @@
 
 Source of truth: [ADR 0013](decisions/0013-gebruikers-rollen-en-profielen.md) and
 [ADR 0014](decisions/0014-admin-portal-in-security.md). Terms: `GLOSSARY.md`.
-Wayfinder map: https://github.com/pmdevers/AsyncHypotheek/issues/68. Planning
-only; nothing here is implemented. Update each service's `FlowChart.md` (the
-"Planned" sections) while implementing and remove them when done.
+Wayfinder map: https://github.com/pmdevers/AsyncHypotheek/issues/68.
+Status: implemented, steps 1–3 (see the implementation notes in ADR 0013 and 0014;
+remaining gaps: Klant/Acceptant/main guards not applicable yet, invite link back to the
+inviter, obsolete Developer service). The text below is the original hand-off plan. The
+"Planned" sections in each service's `FlowChart.md` have been removed.
 
 ## Cutover order (one coordinated cutover, fresh start)
 

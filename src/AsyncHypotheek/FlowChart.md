@@ -9,28 +9,6 @@ through Kafka (ADR 0001); this service has no outgoing HTTP calls to other servi
 flowchart LR
     Client["HTTP client"]
 
-    subgraph Medewerkers["Medewerkers"]
-        MCreate["POST /medewerkers/"]
-        MGet["GET /medewerkers/{medewerkerId}"]
-        MRealtime["GET /medewerkers/realtime (SSE)"]
-        MEvents@{ shape: h-cyl, label: "medewerker-events" }
-        MProjector["MedewerkerProjector (consumer)"]
-        MState@{ shape: h-cyl, label: "medewerkers" }
-        MErrors@{ shape: h-cyl, label: "medewerker-errors" }
-        MConsumer["Medewerkers.Consumer.Handle"]
-        MChannel["EventChannel&lt;Medewerker&gt;"]
-        MStore["Medewerker aggregate store"]
-        MRepo["Medewerker repository lookup"]
-
-        MCreate -->|"MedewerkerCreated"| MEvents
-        MProjector --> MEvents
-        MProjector -->|"state"| MState
-        MProjector -->|"error"| MErrors
-        MProjector <--> MStore
-        MGet --> MRepo
-        MRealtime --> MChannel --> MConsumer --> MState
-    end
-
     subgraph Hypotheekgevers["Hypotheekgevers"]
         HCreate["POST /hypotheekgevers/"]
         HGet["GET /hypotheekgevers/{hypotheekgeverId}"]
@@ -140,7 +118,6 @@ flowchart LR
     FRepo --> DB
     DocStore <--> DB
     DocRepo --> DB
-    Client --> MCreate & MGet & MRealtime
     Client --> HCreate & HGet & HRealtime
     Client --> DCreate & DChange & DAddFin & DOffer & DGet & DRealtime
     Client --> FCreate & FGet & FRealtime
@@ -151,7 +128,7 @@ flowchart LR
   `/startup`, and `/liveness` (any method), and the default endpoints from
   `MapDefaultEndpoints()`. OpenAPI (`GET /openapi/{documentName}.json`) and
   Scalar (`/openapi`) are mapped only in development or testing.
-- Medewerker, Hypotheekgever, Financiering, and Document projectors persist state and
+- Hypotheekgever, Financiering, and Document projectors persist state and
   their registered consumers publish state updates to the corresponding realtime
   SSE endpoints.
 - The Dossier branch in this diagram is registered only when `Aanvragen:Enabled` is false. In a greenfield Aanvragen installation the legacy projector, routes and SSE consumer are not registered; the authenticated Adviseur portal provides Dossier access.
@@ -166,13 +143,16 @@ flowchart LR
 - Leningdelen are handled by the separate FinancielePositie service and do not
   update the Financiering aggregate's `Leningdelen` collection.
 
-## Planned: Medewerker removal (not implemented)
+## Regiseur and Klant link (active, ADR 0013 steps 2–3)
 
-Per [ADR 0013](../../docs/architecture/decisions/0013-gebruikers-rollen-en-profielen.md).
-The Medewerkers subgraph above stays active until the cutover; it is then removed
-entirely: `POST /medewerkers/`, `GET /medewerkers/{id}`, `GET /medewerkers/realtime`,
-`MedewerkerProjector` and the topics `medewerker-events`, `medewerkers` and
-`medewerker-errors`. `Dossier.RegiseurId` becomes the Security `SubjectId`
-(`WijzigRegiseur.MedewerkerId` is renamed `RegiseurId`). `Hypotheekgever` gains an
-optional `KlantSubjectId`, set only by an explicit link event from Security.
-This service does not consume `user-rollen`.
+- `Dossier.RegiseurId` is a `RegiseurId` (the Security `SubjectId`; was `OfferteAangevraagdDoor`); `DossierCreated.RegiseurId`,
+  `WijzigRegiseur.RegiseurId` and the event `OfferteAangevraagd(RegiseurId)` carry it. `OfferteAanvragen` copies
+  `Dossier.RegiseurId` into `OfferteAangevraagd`.
+- Klant link: `LinkConsumer` consumes `hypotheekgever-koppelingen` (produced by Security after a valid invite; the topic
+  name is a proposal) and re-emits `KlantGekoppeld(HypotheekgeverId, KlantSubjectId)` on `hypotheekgever-events` so
+  `HypotheekgeverProjector` stays the single writer. `Hypotheekgever.KlantSubjectId` (nullable) is set only from this
+  event: the same id again is idempotent, a different existing link or an unknown Hypotheekgever is rejected to
+  `hypotheekgever-errors`. Invalid link messages are logged and skipped. This service does not consume `user-rollen`.
+- Migrations were regenerated (`InitialCreate`, fresh-start rule): the main database must be recreated.
+- Not yet guarded: the endpoints of this service are legacy anonymous routes behind the gateway; Klant and
+  Acceptant have no API or UI screens yet.

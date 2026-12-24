@@ -19,6 +19,9 @@ public class DossierOverzicht
     public DossierStatus Status { get; set; }
     public Guid RegiseurId { get; set; }
     public string RegiseurNaam { get; set; } = "";
+
+    /// <summary>True when the Regiseur's profile is known and no longer holds the Adviseur role ("Regiseur inactief"). Dossiers are never moved automatically.</summary>
+    public bool RegiseurInactief { get; set; }
     public Guid? HypotheekgeverId { get; set; }
     public string HypotheekgeverNaam { get; set; } = "";
     public string HypotheekgeverAchternaam { get; set; } = "";
@@ -26,13 +29,6 @@ public class DossierOverzicht
 
     /// <summary>Bumped on every write of the row; lets realtime clients drop stale events (last wins).</summary>
     public long Versie { get; set; }
-}
-
-/// <summary>Latest known name of a Medewerker (from the <c>medewerkers</c> topic), used to denormalise the Regiseur name.</summary>
-public class MedewerkerNaam
-{
-    public Guid Id { get; set; }
-    public string Naam { get; set; } = "";
 }
 
 /// <summary>Latest known name of a Hypotheekgever (from the <c>hypotheekgevers</c> topic).</summary>

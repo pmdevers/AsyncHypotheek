@@ -34,6 +34,13 @@ spec:
             - name: ConnectionStrings__securitydb
               valueFrom:
                 secretKeyRef: { name: asynchypotheek-connections, key: securitydb }
+            # Hoofdbeheerder (ADR 0013): the service fails fast outside Development when these are missing.
+            - name: Hoofdbeheerder__Email
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-hoofdbeheerder, key: email }
+            - name: Hoofdbeheerder__Password
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-hoofdbeheerder, key: password }
           startupProbe:
             httpGet: { path: /startup, port: http }
             periodSeconds: 5

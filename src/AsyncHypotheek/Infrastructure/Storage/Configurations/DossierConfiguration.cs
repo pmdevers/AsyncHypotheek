@@ -25,10 +25,10 @@ public sealed class DossierConfiguration : IEntityTypeConfiguration<Dossier>
             .IsRequired();
 
         builder.Property(dossier => dossier.RegiseurId)
-            .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
+            .HasConversion(id => (Guid)id, value => RegiseurId.From(value))
             .IsRequired();
         builder.Property(dossier => dossier.OfferteAangevraagdDoor)
-            .HasConversion(id => (Guid)id, value => MedewerkerId.From(value))
+            .HasConversion(id => (Guid)id, value => RegiseurId.From(value))
             .IsRequired();
         builder.Property(dossier => dossier.HypotheekgeverId)
             .HasConversion(id => (Guid)id, value => HypotheekgeverId.From(value))

@@ -3,7 +3,6 @@ using AsyncHypotheek.Features.Documents;
 using AsyncHypotheek.Features.Dossiers;
 using AsyncHypotheek.Features.Financieren;
 using AsyncHypotheek.Features.Hypotheekgevers;
-using AsyncHypotheek.Features.Medewerkers;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.Configuration;
@@ -39,7 +38,6 @@ public static class MiddlewareConfig
             if (!app.Configuration.GetValue<bool>("Aanvragen:Enabled"))
                 app.MapDossiers();
             app.MapDocuments();
-            app.MapMedewerkers();
             app.MapHypotheekgevers();
             app.MapFinancieringen();
             return app;

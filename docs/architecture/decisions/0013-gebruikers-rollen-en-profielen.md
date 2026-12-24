@@ -1,7 +1,17 @@
 # ADR 0013: Gebruikers, rollen en profielen
 
-- Status: Accepted
+- Status: Accepted; implemented (steps 1–3)
 - Date: 2026-12-24
+
+### Implementatiestatus
+
+Steps 1–3 are implemented: roles and the Beheerder API, `user-rollen` profiles and
+the Hypotheekgever invite, and the cutover (the Medewerker concept, its topics and
+`UserDomain` are removed; Aanvragen uses a signed Regiseur snapshot). Remaining gaps:
+Klant and Acceptant have no API or UI screens and the main service endpoints are
+still legacy anonymous routes, so role guards there are not applicable yet; the
+invite link is not shown back to the inviting Adviseur; the Developer service is
+obsolete and should be deleted later.
 
 ## Context
 

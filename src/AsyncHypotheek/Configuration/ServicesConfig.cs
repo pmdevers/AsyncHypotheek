@@ -43,13 +43,6 @@ public static class ServiceConfigs
                 config.WithClaimCheck();
             });
 
-            if (builder.Environment.IsDevelopment())
-            {
-                services.Configure<AsyncHypotheek.Features.Medewerkers.MedewerkerSeedOptions>(
-                    builder.Configuration.GetSection(AsyncHypotheek.Features.Medewerkers.MedewerkerSeedOptions.SectionName));
-                services.AddHostedService<AsyncHypotheek.Features.Medewerkers.DevelopmentSeed>();
-            }
-
             logger.ServicesRegistered("Configuration");
 
             return builder;

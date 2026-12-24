@@ -1,7 +1,15 @@
 # ADR 0014: Admin portal for user management in Security
 
-- Status: Accepted
+- Status: Accepted; implemented (steps 1–3)
 - Date: 2026-12-24
+
+### Implementatiestatus
+
+The admin portal is implemented in `src/AsyncHypotheek.Security/Features/UI` and served at
+`/beheer` (login portal `beheer`, Beheerder-gated, using `/auth/gebruikers`). The
+Hoofdbeheerder comes from the AppHost parameters `hoofdbeheerder-email` and
+`hoofdbeheerder-password` and, in production, the ExternalSecret
+`asynchypotheek-hoofdbeheerder`. Gap: the invite link is not shown to the inviting Adviseur.
 
 ## Context
 

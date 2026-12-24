@@ -12,15 +12,16 @@ public static class DossierErrorCodes
     public const string DossierNietGevonden = "dossier_niet_gevonden";
     public const string OngeldigeInvoer = "ongeldige_invoer";
     public const string RegiseurOnbekend = "regiseur_onbekend";
+    public const string RegiseurInactief = "regiseur_inactief";
     public const string HypotheekgeverOnbekend = "hypotheekgever_onbekend";
 }
 
 public sealed record DossierRow(
     Guid DossierId, string Dossiernummer, DateTimeOffset AangemaaktOp, string Status,
-    string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen, long Versie)
+    string HypotheekgeverNaam, string RegiseurNaam, bool RegiseurInactief, int AantalFinancieringen, long Versie)
 {
     public static DossierRow From(DossierOverzicht x)
-        => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(), x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen, x.Versie);
+        => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(), x.HypotheekgeverNaam, x.RegiseurNaam, x.RegiseurInactief, x.AantalFinancieringen, x.Versie);
 }
 
 public static class ListDossiers
@@ -73,14 +74,14 @@ public static class GetDossier
 
     public sealed record Response(
         Guid DossierId, string Dossiernummer, DateTimeOffset AangemaaktOp, string Status,
-        Guid? HypotheekgeverId, string HypotheekgeverNaam, string RegiseurNaam, int AantalFinancieringen, long Versie)
+        Guid? HypotheekgeverId, string HypotheekgeverNaam, string RegiseurNaam, bool RegiseurInactief, int AantalFinancieringen, long Versie)
     {
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Guid[]? FinancieringIds { get; init; }
 
         public static Response From(DossierOverzicht x)
             => new(x.Id, x.Dossiernummer, x.AangemaaktOp, x.Status.ToString(),
-                x.HypotheekgeverId, x.HypotheekgeverNaam, x.RegiseurNaam, x.AantalFinancieringen, x.Versie);
+                x.HypotheekgeverId, x.HypotheekgeverNaam, x.RegiseurNaam, x.RegiseurInactief, x.AantalFinancieringen, x.Versie);
     }
 
     public static async Task<IResult> HandleAsync(
@@ -121,7 +122,7 @@ public static class StreamDossiers
         http.Response.Headers["X-Accel-Buffering"] = "no";
         http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpResponseBodyFeature>()?.DisableBuffering();
 
-        await DossierStream.RunAsync(channel, regiseur.MedewerkerId, lifetime, DossierStream.DefaultHeartbeat,
+        await DossierStream.RunAsync(channel, regiseur.RegiseurId, lifetime, DossierStream.DefaultHeartbeat,
             http.Response.Body, cancellationToken);
     }
 }

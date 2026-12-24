@@ -8,18 +8,6 @@ public static partial class Logger
         Message = "{Namespace} services registered")]
     public static partial void ServicesRegistered(this ILogger logger, string @namespace);
 
-    [LoggerMessage(
-        EventId = 1002,
-        Level = LogLevel.Warning,
-        Message = "Medewerker {MedewerkerId} skipped: no valid email or name")]
-    public static partial void MedewerkerSkipped(this ILogger logger, Guid medewerkerId);
-
-    [LoggerMessage(
-        EventId = 1003,
-        Level = LogLevel.Information,
-        Message = "Invite issued for Medewerker {MedewerkerId}")]
-    public static partial void InviteIssued(this ILogger logger, Guid medewerkerId);
-
     // Development only: there is no mail delivery yet, so the token is logged to be able to set a password.
     [LoggerMessage(
         EventId = 1004,
@@ -32,5 +20,29 @@ public static partial class Logger
         Level = LogLevel.Information,
         Message = "Development password synchronized for {User}")]
     public static partial void PasswordSynchronized(this ILogger logger, string user);
+
+    [LoggerMessage(
+        EventId = 1006,
+        Level = LogLevel.Information,
+        Message = "Hoofdbeheerder upserted from configuration")]
+    public static partial void HoofdbeheerderUpserted(this ILogger logger);
+
+    [LoggerMessage(
+        EventId = 1007,
+        Level = LogLevel.Warning,
+        Message = "Hoofdbeheerder configuration is missing or invalid; skipped in Development")]
+    public static partial void HoofdbeheerderSkipped(this ILogger logger);
+
+    [LoggerMessage(
+        EventId = 1008,
+        Level = LogLevel.Information,
+        Message = "Hypotheekgever invitation {HypotheekgeverId} handled ({Outcome})")]
+    public static partial void UitnodigingVerwerkt(this ILogger logger, Guid hypotheekgeverId, string outcome);
+
+    [LoggerMessage(
+        EventId = 1009,
+        Level = LogLevel.Warning,
+        Message = "Hypotheekgever invitation {HypotheekgeverId} skipped: {Reason}")]
+    public static partial void UitnodigingOvergeslagen(this ILogger logger, Guid hypotheekgeverId, string reason);
 
 }

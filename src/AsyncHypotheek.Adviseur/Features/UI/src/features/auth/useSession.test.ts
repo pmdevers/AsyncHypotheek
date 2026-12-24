@@ -38,14 +38,14 @@ describe("useSession", () => {
     expect(naarLogin).not.toHaveBeenCalled()
   })
 
-  it("logt in met het vaste domein Adviseur", async () => {
+  it("logt in met portal adviseur", async () => {
     const { fake, session } = opzet()
     fake.on("POST", "/auth/login", json(aSessie()))
     await session.login("adviseur@example.nl", "geheim")
     expect(JSON.parse(fake.calls.find((c) => c.url === "/auth/login")!.body!)).toEqual({
-      domain: "Adviseur",
       email: "adviseur@example.nl",
       password: "geheim",
+      portal: "adviseur",
     })
     expect(session.ingelogd.value).toBe(true)
   })

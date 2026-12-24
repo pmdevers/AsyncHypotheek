@@ -55,7 +55,7 @@ public class CreateDevelopmentAdviseurTests
 
         await Assert.That(result.Value!.Email).IsEqualTo("jane@example.com");
         await Assert.That(topic).IsEqualTo(UserProjector.EventsTopic);
-        await Assert.That(user.UserId).IsEqualTo(UserKey.Create(UserDomain.Adviseur, "jane@example.com"));
+        await Assert.That(user.UserId).IsEqualTo(UserKey.Create("jane@example.com"));
         await Assert.That(harness.Hasher.VerifyHashedPassword(user, created.PasswordHash!, IdentityHarness.Password))
             .IsNotEqualTo(Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed);
         await Assert.That(created.PasswordHash).IsNotEqualTo(IdentityHarness.Password);

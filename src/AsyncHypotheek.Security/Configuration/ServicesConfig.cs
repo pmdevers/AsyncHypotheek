@@ -31,6 +31,9 @@ public static class ServiceConfigs
             services.AddScoped<SessionService>();
             services.AddScoped<PasswordTokenService>();
             services.AddTransient<RequireAntiforgery>();
+            services.AddTransient<RequireBeheerder>();
+            services.Configure<HoofdbeheerderOptions>(builder.Configuration.GetSection(HoofdbeheerderOptions.SectionName));
+            services.AddHostedService<HoofdbeheerderSynchronizer>();
             services.AddOptions();
             services.AddOpenApi(x =>
             {

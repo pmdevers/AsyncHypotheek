@@ -35,19 +35,12 @@ public sealed class Bronprojecties(AanvragenTransacties transacties)
         }, ct);
     }
 
-    public Task VerwerkMedewerkerAsync(Guid id, MedewerkerStand? bron, int partitie, long offset, CancellationToken ct)
-        => VerwerkPersoonAsync(InkomendePersoon(Persoonsoort.Medewerker, id, bron, partitie, offset), ct);
-
     public Task VerwerkHypotheekgeverAsync(Guid id, HypotheekgeverStand? bron, int partitie, long offset, CancellationToken ct)
-        => VerwerkPersoonAsync(InkomendePersoon(Persoonsoort.Hypotheekgever, id,
-            bron is null ? null : new(id, bron.Voornaam, bron.Achternaam, null), partitie, offset), ct);
-
-    private static Persoon InkomendePersoon(Persoonsoort soort, Guid id, MedewerkerStand? bron, int partitie, long offset)
-        => new()
+        => VerwerkPersoonAsync(new()
         {
-            Soort = soort, Id = id, Partitie = partitie, Offset = offset, Verwijderd = bron is null,
-            Voornaam = bron?.Voornaam, Achternaam = bron?.Achternaam, Email = bron?.Email
-        };
+            Soort = Persoonsoort.Hypotheekgever, Id = id, Partitie = partitie, Offset = offset, Verwijderd = bron is null,
+            Voornaam = bron?.Voornaam, Achternaam = bron?.Achternaam
+        }, ct);
 
     private Task VerwerkPersoonAsync(Persoon stand, CancellationToken ct)
         => transacties.VoerUitAsync(async (db, token) =>

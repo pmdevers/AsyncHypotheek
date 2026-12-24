@@ -33,9 +33,8 @@ public class DossierVerwerkingTests
         await Assert.That(uitkomst.ActorId).IsEqualTo(verzoek.ActorId);
 
         // Discard the downstream delivery, as with a lost Redis projection.
-        // A fresh business decision would now reject the original actor.
+        // A fresh business decision would now reject every changed request.
         scenario.Kafka.Berichten.Clear();
-        await scenario.Bronnen.VerwerkMedewerkerAsync(scenario.Regisseur, null, 0, 2, ct);
         await scenario.Verwerking.VerwerkAsync(verzoek with { ActorId = Guid.NewGuid() }, ct);
         await scenario.Verwerking.VerwerkAsync(verzoek with { DossierId = Guid.NewGuid() }, ct);
         await scenario.Verwerking.VerwerkAsync(verzoek with { Actie = DossierActie.FinancieringKoppelen }, ct);
@@ -66,8 +65,8 @@ public class DossierVerwerkingTests
         await Assert.That(() => scenario.PubliceerAllesAsync(ct)).Throws<VerlorenAckException>();
         var poging = scenario.Kafka.Berichten.Single(x => x.Topic == AanvraagTopics.Aanvragen);
 
-        await scenario.Bronnen.VerwerkMedewerkerAsync(scenario.Regisseur, new(scenario.Regisseur,
-            "Andere naam", "Gewijzigd", "nieuw@example.test"), 0, 3, ct);
+        await scenario.Bronnen.VerwerkHypotheekgeverAsync(scenario.Hypotheekgever,
+            new(scenario.Hypotheekgever, "Andere", "Naam"), 0, 3, ct);
         // A new relay instance must send the stored image, not rebuild from changed sources.
         await scenario.PubliceerAllesAsync(ct);
 
@@ -121,8 +120,6 @@ public class DossierVerwerkingTests
         var ct = timeout.Token;
         await using var scenario = await Scenario.StartAsync(ct);
         var nieuweRegisseur = Guid.NewGuid();
-        await scenario.Bronnen.VerwerkMedewerkerAsync(nieuweRegisseur, new(nieuweRegisseur,
-            "Nieuwe", "Regisseur", "nieuw@example.test"), 0, 2, ct);
         await scenario.Verwerking.VerwerkAsync(scenario.Verzoek(DossierActie.RegisseurWijzigen)
             with { RegisseurId = nieuweRegisseur }, ct);
 
@@ -184,8 +181,6 @@ public class DossierVerwerkingTests
             await using var db = factory.CreateDbContext();
             await db.Database.EnsureCreatedAsync(ct);
             var scenario = new Scenario(factory);
-            await scenario.Bronnen.VerwerkMedewerkerAsync(scenario.Regisseur,
-                new(scenario.Regisseur, "Anna", "Adviseur", "regisseur@example.test"), 0, 1, ct);
             await scenario.Bronnen.VerwerkHypotheekgeverAsync(scenario.Hypotheekgever,
                 new(scenario.Hypotheekgever, "Henk", "Hypotheekgever"), 0, 1, ct);
             await scenario.Verwerking.VerwerkAsync(scenario.Verzoek(DossierActie.Aanmaken)
@@ -194,7 +189,10 @@ public class DossierVerwerkingTests
         }
 
         public DossierVerzoek Verzoek(DossierActie actie, Guid? financiering = null)
-            => new(Guid.NewGuid(), Dossier, Regisseur, actie, FinancieringId: financiering);
+            => new(Guid.NewGuid(), Dossier, Regisseur, actie, FinancieringId: financiering,
+                Regiseur: actie == DossierActie.OfferteAanvragen
+                    ? new(Regisseur, "Anna", "Adviseur", "regisseur@example.test")
+                    : null);
 
         public async Task<Guid> KoppelNieuweFinancieringAsync(CancellationToken ct)
         {

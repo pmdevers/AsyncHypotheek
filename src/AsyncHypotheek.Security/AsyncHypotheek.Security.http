@@ -32,7 +32,7 @@ Content-Type: application/json
 X-XSRF-TOKEN: {{xsrfToken}}
 
 {
-  "domain": "Adviseur",
+  "portal": "adviseur",
   "email": "{{email}}",
   "password": "{{password}}"
 }

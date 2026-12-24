@@ -106,6 +106,12 @@ namespace AsyncHypotheek.Security.Infrastructure.Storage.Migrations
                     b.Property<string>("UserId")
                         .HasColumnType("text");
 
+                    b.Property<bool>("Gedeactiveerd")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("IsSystem")
+                        .HasColumnType("boolean");
+
                     b.Property<long?>("KafkaOffset")
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
@@ -117,10 +123,18 @@ namespace AsyncHypotheek.Security.Infrastructure.Storage.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
+                    b.Property<string>("Rollen")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
                     b.Property<Guid>("SubjectId")
                         .HasColumnType("uuid");
 
                     b.HasKey("UserId");
+
+                    b.HasIndex("SubjectId")
+                        .IsUnique();
 
                     b.ToTable("Users");
                 });

@@ -13,7 +13,6 @@ public partial class AppDbContext(DbContextOptions<AppDbContext> options) : DbCo
 
     public DbSet<Dossier> Dossiers { get; set; }
     public DbSet<Document> Documents { get; set; }
-    public DbSet<Medewerker> Medewerkers { get; set; }
     public DbSet<Financiering> Financieringen { get; set; }
     public DbSet<Hypotheekgever> Hypotheekgevers { get; set; }
     public IRepository<TAggregate, TId> GetRepository<TAggregate, TId>()
@@ -48,16 +47,6 @@ public partial class AppDbContext : IRepository<Document, DocumentId>
         => Documents.Remove(entity);
     public Task<Document?> TryFindAsync(DocumentId id, CancellationToken cancellationToken = default)
         => Documents.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-}
-
-public partial class AppDbContext : IRepository<Medewerker, MedewerkerId>
-{
-    public void Add(Medewerker entity)
-        => Medewerkers.Add(entity);
-    public void Delete(Medewerker entity)
-        => Medewerkers.Remove(entity);
-    public Task<Medewerker?> TryFindAsync(MedewerkerId id, CancellationToken cancellationToken = default)
-        => Medewerkers.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
 }
 
 public partial class AppDbContext : IRepository<Financiering, FinancieringId>

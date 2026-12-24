@@ -1,5 +1,5 @@
 # Replaces the YARP gateway of the AppHost (browser traffic only):
-# /auth/* -> security, /klant/* -> klant, /acceptant/* -> acceptant (prefixes kept),
+# /auth/* -> security, /beheer/* -> security, /klant/* -> klant, /acceptant/* -> acceptant (prefixes kept),
 # everything else -> adviseur.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -20,7 +20,14 @@ spec:
       backendRefs:
         - name: security
           port: 8080
-    # The portal UIs are served under their own prefix (MapUI("/klant") / MapUI("/acceptant")).
+    # The portal UIs are served under their own prefix (MapUI("/klant") / MapUI("/acceptant") / MapUI("/beheer")).
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /beheer
+      backendRefs:
+        - name: security
+          port: 8080
     - matches:
         - path:
             type: PathPrefix

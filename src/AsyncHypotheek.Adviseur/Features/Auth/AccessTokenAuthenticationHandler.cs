@@ -9,12 +9,12 @@ namespace AsyncHypotheek.Adviseur.Features.Auth;
 public static class AuthClaims
 {
     public const string Subject = "sub";
-    public const string Domain = "domain";
+    public const string Role = "role";
     public const string Email = "email";
     public const string Name = "name";
     public const string SessionId = "sid";
     public const string Expires = "exp";
-    public const string AdviseurDomain = "Adviseur";
+    public const string AdviseurRole = "Adviseur";
 }
 
 /// <summary>
@@ -51,10 +51,10 @@ public sealed class AccessTokenAuthenticationHandler(
         var identity = new ClaimsIdentity(
         [
             new Claim(AuthClaims.Subject, claims.Subject.ToString()),
-            new Claim(AuthClaims.Domain, claims.Domain),
             new Claim(AuthClaims.Email, claims.Email),
             new Claim(AuthClaims.Name, claims.Name),
             new Claim(AuthClaims.SessionId, claims.SessionId.ToString()),
+            .. claims.Roles.Select(role => new Claim(AuthClaims.Role, role)),
             new Claim(AuthClaims.Expires, claims.ExpiresAt.ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture), ClaimValueTypes.Integer64),
         ], SchemeName, AuthClaims.Name, roleType: null);
 

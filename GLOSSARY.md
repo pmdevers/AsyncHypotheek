@@ -5,8 +5,8 @@ Platform for advising on and arranging mortgages (hypotheken), split into domain
 ## Language
 
 **Adviseur**:
-A **Gebruiker** holding the Adviseur role, acting through the Adviseur portal to advise **Hypotheekgevers**. Replaces the former Medewerker entity.
-_Avoid_: Advisor, consultant, Medewerker, employee
+A **Gebruiker** holding the Adviseur role, acting through the Adviseur portal to advise **Hypotheekgevers**.
+_Avoid_: Advisor, consultant, employee
 
 **Hypotheekgever**:
 A party on a **Dossier**, created by an **Adviseur**, who is applying for a mortgage. May never log in. Optionally linked to a **Klant** through `KlantSubjectId`, set only by an explicit link event after an invite is accepted.
@@ -22,7 +22,7 @@ _Avoid_: Acceptor
 
 **Regiseur**:
 The **Adviseur** (identified by Security `SubjectId`, field `RegiseurId`) who holds the right to edit a **Dossier**. Deactivating the Adviseur never moves their dossiers; reassignment is manual.
-_Avoid_: Owner, Medewerker
+_Avoid_: Owner
 
 **Dossier**:
 The case file for one **Hypotheekgever**, led by a **Regiseur**, collecting their Financieringen and the offer request.

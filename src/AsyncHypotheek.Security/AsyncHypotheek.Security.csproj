@@ -8,7 +8,14 @@
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:10.0</ContainerBaseImage>
     <UserSecretsId>ff76ac76-1631-43c8-96f4-8f1aa723dbfb</UserSecretsId>
     <DockerfileContext>..\..</DockerfileContext>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
   </PropertyGroup>
+
+  <ItemGroup Label="UI">
+    <Content Remove="Features\UI\**\*" />
+    <None Remove="Features\UI\**\*" />
+    <EmbeddedResource Remove="Features\UI\**\*" />
+  </ItemGroup>
 
   <ItemGroup>
     <ContainerPort Include="8081" />
@@ -35,5 +42,7 @@
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="System.Text.Json" />
   </ItemGroup>
+
+  <Import Project="..\Frontend.targets" />
 
 </Project>

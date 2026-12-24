@@ -13,8 +13,8 @@ import { useApi } from "@/features/auth/useApi"
 import { useSession } from "@/features/auth/useSession"
 import type { HypotheekgeverItem } from "@/features/hypotheekgevers/api"
 import HypotheekgeverKiezer from "@/features/hypotheekgevers/HypotheekgeverKiezer.vue"
-import type { MedewerkerItem } from "@/features/medewerkers/api"
-import MedewerkerKiezer from "@/features/medewerkers/MedewerkerKiezer.vue"
+import type { AdviseurItem } from "@/features/adviseurs/api"
+import AdviseurKiezer from "@/features/adviseurs/AdviseurKiezer.vue"
 import { maakDossier, zorgVoorHypotheekgever, type NieuwDossierOpties } from "./nieuwDossier"
 import { maakVerzoeksleutel } from "./verzoeken"
 
@@ -31,7 +31,7 @@ const hypotheekgever = ref<HypotheekgeverItem | null>(null)
 const nieuw = ref(false)
 const voornaam = ref("")
 const achternaam = ref("")
-const regiseur = ref<MedewerkerItem | null>(null)
+const regiseur = ref<AdviseurItem | null>(null)
 const bezig = ref(false)
 const fout = ref<unknown>(null)
 const aangemaaktId = ref<string | null>(null)
@@ -148,7 +148,7 @@ async function verstuur() {
           </Button>
         </fieldset>
 
-        <MedewerkerKiezer id="nieuw-regiseur" v-model="regiseur" :label="t('nieuwDossier.regiseur')" :disabled="bezig" />
+        <AdviseurKiezer id="nieuw-regiseur" v-model="regiseur" :label="t('nieuwDossier.regiseur')" :disabled="bezig" />
 
         <Alert v-if="fout" variant="destructive" role="alert" data-testid="nieuw-fout">
           <AlertDescription>{{ foutMelding }}</AlertDescription>

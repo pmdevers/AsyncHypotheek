@@ -22,7 +22,7 @@ public class DevelopmentAdviseurPasswordSynchronizerTests
         using var harness = new IdentityHarness();
         var user = new User
         {
-            UserId = UserKey.Create(UserDomain.Adviseur, Email),
+            UserId = UserKey.Create(Email),
             SubjectId = Guid.NewGuid(),
             Name = "Dev Adviseur",
         };
@@ -47,7 +47,7 @@ public class DevelopmentAdviseurPasswordSynchronizerTests
     public async Task DoesNotPublishWhenConfiguredPasswordAlreadyMatches()
     {
         using var harness = new IdentityHarness();
-        var user = await harness.AddUserAsync(UserDomain.Adviseur, Email);
+        var user = await harness.AddUserAsync(Rol.Adviseur, Email);
         user.PasswordHash = harness.Hasher.HashPassword(user, Password);
         await harness.Db.SaveChangesAsync();
 
@@ -62,20 +62,22 @@ public class DevelopmentAdviseurPasswordSynchronizerTests
     }
 
     [Test]
-    public async Task ReportsMissingUserAsNotSynchronized()
+    public async Task CreatesMissingUserOnceThroughUserCreatedEvent()
     {
         using var harness = new IdentityHarness();
         var producer = new RecordingProducer();
         var synchronizer = Create(harness, producer);
 
-        var synchronized = await synchronizer.SynchronizeAsync(
-            harness.Db,
-            UserKey.Create(UserDomain.Adviseur, Email),
-            Password,
-            CancellationToken.None);
+        var first = await synchronizer.SynchronizeAsync(
+            harness.Db, UserKey.Create(Email), Password, CancellationToken.None);
+        var second = await synchronizer.SynchronizeAsync(
+            harness.Db, UserKey.Create(Email), Password, CancellationToken.None);
 
-        await Assert.That(synchronized).IsFalse();
-        await Assert.That(producer.Produced).IsEmpty();
+        await Assert.That(first).IsFalse();
+        await Assert.That(second).IsFalse();
+        var created = (UserCreated)producer.Produced.Single().Value!;
+        await Assert.That(created.Roles).IsEquivalentTo([Rol.Adviseur]);
+        await Assert.That(created.PasswordHash).IsNotEqualTo(Password);
     }
 
     private static DevelopmentAdviseurPasswordSynchronizer Create(

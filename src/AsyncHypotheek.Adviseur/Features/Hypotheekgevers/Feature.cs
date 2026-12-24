@@ -87,6 +87,54 @@ public static class CreateHypotheekgever
     }
 }
 
+/// <summary>
+/// <c>POST /api/hypotheekgevers/{id}/uitnodiging</c>: an Adviseur invites a Hypotheekgever to become a Klant. Produces
+/// <c>HypotheekgeverUitnodiging</c> on <c>hypotheekgever-uitnodigingen</c> (key: HypotheekgeverId) and answers 202. Security
+/// validates the request and creates or extends the Gebruiker (Klant role only); the Klant link arrives asynchronously.
+/// Produce is at-least-once; Security handles duplicates idempotently. Names fall back to the known Hypotheekgever name.
+/// </summary>
+public static class InviteHypotheekgever
+{
+    public const string Route = "/{hypotheekgeverId:guid}/uitnodiging";
+
+    public sealed record Request(string? Email, string? Voornaam, string? Achternaam);
+
+    public static async Task<IResult> HandleAsync(
+        [FromRoute] Guid hypotheekgeverId,
+        [FromServices] IKafkaProducer producer,
+        [FromServices] AdviseurDbContext db,
+        [FromServices] AsyncHypotheek.Adviseur.Features.Profielen.AdviseurProfielen profielen,
+        [FromServices] IRegiseurContext ik,
+        [FromBody] Request? request,
+        CancellationToken cancellationToken)
+    {
+        var email = request?.Email?.Trim();
+        if (hypotheekgeverId == Guid.Empty || string.IsNullOrEmpty(email) || email.Length > 254 || !email.Contains('@'))
+            return TypedResults.BadRequest(new ApiError(HypotheekgeverErrorCodes.OngeldigeInvoer, "Een geldig e-mailadres is verplicht."));
+
+        var gever = await db.HypotheekgeverNamen.AsNoTracking().FirstOrDefaultAsync(x => x.Id == hypotheekgeverId, cancellationToken);
+        if (gever is null)
+            return TypedResults.NotFound(new ApiError("hypotheekgever_onbekend", "Hypotheekgever niet gevonden."));
+
+        if (!await profielen.IsActiefAsync(ik.RegiseurId, cancellationToken))
+            return TypedResults.Json(new ApiError("regiseur_inactief", "De Adviseur is niet actief."), statusCode: StatusCodes.Status422UnprocessableEntity);
+
+        var voornaam = string.IsNullOrWhiteSpace(request!.Voornaam) ? (gever.Naam.EndsWith(gever.Achternaam, StringComparison.Ordinal) ? gever.Naam[..^gever.Achternaam.Length] : gever.Naam).Trim() : request.Voornaam.Trim();
+        var achternaam = string.IsNullOrWhiteSpace(request.Achternaam) ? gever.Achternaam : request.Achternaam.Trim();
+        if (string.IsNullOrEmpty(voornaam) || voornaam.Length > CreateHypotheekgever.MaxLengte || achternaam.Length > CreateHypotheekgever.MaxLengte)
+            return TypedResults.BadRequest(new ApiError(HypotheekgeverErrorCodes.OngeldigeInvoer, "Voornaam is verplicht."));
+
+        await producer.ProduceAsync(
+            AsyncHypotheek.Shared.Contracts.Gebruikers.GebruikerTopics.HypotheekgeverUitnodigingen,
+            HypotheekgeverId.From(hypotheekgeverId),
+            new AsyncHypotheek.Shared.Contracts.Gebruikers.HypotheekgeverUitnodiging(
+                hypotheekgeverId, email, voornaam, achternaam, ik.RegiseurId),
+            cancellationToken: cancellationToken);
+
+        return TypedResults.Accepted($"/api/hypotheekgevers/{hypotheekgeverId}");
+    }
+}
+
 public static class Feature
 {
     extension(IServiceCollection services)
@@ -106,6 +154,7 @@ public static class Feature
             var group = api.MapGroup("hypotheekgevers").WithTags("Hypotheekgevers");
             group.MapGet(ListHypotheekgevers.Route, ListHypotheekgevers.HandleAsync);
             group.MapPost(CreateHypotheekgever.Route, CreateHypotheekgever.HandleAsync);
+            group.MapPost(InviteHypotheekgever.Route, InviteHypotheekgever.HandleAsync);
             return app;
         }
     }
