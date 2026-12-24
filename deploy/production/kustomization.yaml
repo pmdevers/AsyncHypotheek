@@ -15,6 +15,12 @@ resources:
   - apps/financiele-positie.yaml
   - hpa.yaml
   - httproute.yaml
+  - status/resources.yaml
+
+configMapGenerator:
+  - name: status-config
+    files:
+      - config.yaml=status/gatus.yaml
 
 labels:
   - pairs:

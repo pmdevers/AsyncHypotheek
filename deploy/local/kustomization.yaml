@@ -17,3 +17,10 @@ patches:
     target:
       kind: HTTPRoute
       name: asynchypotheek
+  - target:
+      kind: HTTPRoute
+      name: status
+    patch: |-
+      - op: replace
+        path: /spec/hostnames/0
+        value: status.hypotheek.localhost

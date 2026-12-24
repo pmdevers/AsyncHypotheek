@@ -20,3 +20,4 @@ extensions are recorded as a dated amendment section and noted in the Status.
 | [0012](0012-transactional-dossier-publication.md) | Transactional Dossier publication and retry |
 | [0013](0013-gebruikers-rollen-en-profielen.md) | Gebruikers, rollen en profielen (`user-rollen`, Regiseur, invite flow, cutover) |
 | [0014](0014-admin-portal-in-security.md) | Admin portal for user management, hosted by Security |
+| [0015](0015-kubernetes-status-page.md) | Public Kubernetes service availability and uptime history |

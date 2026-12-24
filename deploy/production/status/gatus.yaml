@@ -1,0 +1,40 @@
+ui:
+  title: AsyncHypotheek Status
+  header: AsyncHypotheek Status
+
+storage:
+  type: sqlite
+  path: /data/gatus.db
+  maximum-number-of-results: 1440
+
+endpoints:
+  - &readiness
+    name: Acceptant
+    url: http://acceptant:8080/ready
+    interval: 1m
+    client:
+      timeout: 5s
+      ignore-redirect: true
+    conditions:
+      - "[STATUS] == 200"
+    ui:
+      hide-hostname: true
+      hide-port: true
+      hide-url: true
+      hide-errors: true
+      hide-conditions: true
+  - <<: *readiness
+    name: Adviseur
+    url: http://adviseur:8080/ready
+  - <<: *readiness
+    name: AsyncHypotheek
+    url: http://async-hypotheek:8080/ready
+  - <<: *readiness
+    name: Financiele Positie
+    url: http://financiele-positie:8080/ready
+  - <<: *readiness
+    name: Klant
+    url: http://klant:8080/ready
+  - <<: *readiness
+    name: Security
+    url: http://security:8080/ready
