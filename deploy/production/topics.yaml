@@ -39,6 +39,20 @@ spec:
 apiVersion: cluster.redpanda.com/v1alpha2
 kind: Topic
 metadata:
+  name: user-rollen
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+  additionalConfig:
+    cleanup.policy: compact
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
   name: dossier-events
 spec:
   cluster:
