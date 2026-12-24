@@ -43,9 +43,9 @@
       },
       "MinimalKafka": {
         "type": "Direct",
-        "requested": "[0.19.0-alpha002, )",
-        "resolved": "0.19.0-alpha002",
-        "contentHash": "mE/BMAVpbs87P48YgI8rcMHwmJwzCf1j1+2LfXwb5BHEWWEqIqqnbbmwKKw8J3Guhk3VNLu7pDYPLkJPw8zJww==",
+        "requested": "[0.19.0-alpha003, )",
+        "resolved": "0.19.0-alpha003",
+        "contentHash": "MQp+Cyd1JLvOgJ1Wiwk18TX5kIfwl1JBCX6ulqYVo3rgVVF1T5O7473E/sfM2GcKkUzPSQ4jLnfh8jv6oQWmcA==",
         "dependencies": {
           "Confluent.Kafka": "2.16.0",
           "Confluent.SchemaRegistry": "2.16.0",
@@ -59,13 +59,14 @@
       },
       "MinimalKafka.Dashboard": {
         "type": "Direct",
-        "requested": "[0.19.0-alpha002, )",
-        "resolved": "0.19.0-alpha002",
-        "contentHash": "Bbt1AxRtggijK/qZ8bK3jkIsXjZGrkptW9UaxiBoKhnIZOBaQR+lwGJNtkhXnaf0WPfbg5xnFNPcKjoSCdcGsg==",
+        "requested": "[0.19.0-alpha003, )",
+        "resolved": "0.19.0-alpha003",
+        "contentHash": "psYd0SEN58WT16GGDZtc+809Yyj0zn8Vg1EczcmNooiVhpYZOQONvt83HJR7eQK8WvINK6E6z8cDEVsdaF7PTQ==",
         "dependencies": {
           "Confluent.Kafka": "2.16.0",
           "Microsoft.Extensions.FileProviders.Embedded": "11.0.0",
-          "MinimalKafka": "0.19.0-alpha002"
+          "MinimalKafka": "0.19.0-alpha003",
+          "System.Text.Json": "11.0.1"
         }
       },
       "Scalar.AspNetCore": {
@@ -672,7 +673,7 @@
           "Microsoft.AspNetCore.OpenApi": "[10.0.16, )",
           "Microsoft.Extensions.Caching.StackExchangeRedis": "[10.0.10, )",
           "Microsoft.Extensions.FileProviders.Embedded": "[11.0.0, )",
-          "MinimalKafka": "[0.19.0-alpha002, )"
+          "MinimalKafka": "[0.19.0-alpha003, )"
         }
       },
       "Microsoft.Extensions.Http.Resilience": {

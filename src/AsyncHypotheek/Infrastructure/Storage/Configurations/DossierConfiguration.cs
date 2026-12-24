@@ -1,9 +1,10 @@
+using System.Text.Json;
 using AsyncHypotheek.Domain.Entities;
 using AsyncHypotheek.Domain.Entities.Financiering;
+using AsyncHypotheek.Shared.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using System.Text.Json;
 
 namespace AsyncHypotheek.Infrastructure.Storage.Configurations;
 
@@ -18,7 +19,9 @@ public sealed class DossierConfiguration : IEntityTypeConfiguration<Dossier>
             .IsRequired();
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
 
-        builder.Property(dossier => dossier.Dossiernummer).IsRequired();
+        builder.Property(dossier => dossier.Dossiernummer)
+            .HasConversion(nummer => nummer.Value, value => Dossiernummer.Parse(value))
+            .IsRequired();
         builder.HasIndex(dossier => dossier.Dossiernummer).IsUnique();
         builder.Property(dossier => dossier.AangemaaktOp)
             .HasConversion(value => value.ToUniversalTime(), value => value)
