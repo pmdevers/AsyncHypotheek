@@ -21,6 +21,11 @@ configMapGenerator:
   - name: status-config
     files:
       - config.yaml=status/gatus.yaml
+  - name: status-page
+    files:
+      - status/default.conf
+      - status/index.html
+      - status/status.js
 
 labels:
   - pairs:

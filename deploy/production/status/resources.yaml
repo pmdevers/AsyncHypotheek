@@ -40,13 +40,10 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
-          ports:
-            - name: http
-              containerPort: 8080
           readinessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /, port: 8080 }
           livenessProbe:
-            httpGet: { path: /, port: http }
+            httpGet: { path: /, port: 8080 }
           resources:
             requests: { cpu: 25m, memory: 32Mi }
             limits: { memory: 128Mi }
@@ -56,6 +53,34 @@ spec:
               readOnly: true
             - name: history
               mountPath: /data
+        - name: page
+          image: docker.io/nginxinc/nginx-unprivileged:1.28.2-alpine
+          command: [nginx]
+          args: ["-g", "daemon off;"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8081
+          readinessProbe:
+            httpGet: { path: /status, port: http }
+          livenessProbe:
+            httpGet: { path: /status, port: http }
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - name: page
+              mountPath: /etc/nginx/conf.d
+              readOnly: true
+            - name: page
+              mountPath: /srv/status
+              readOnly: true
+            - name: page-tmp
+              mountPath: /tmp
       volumes:
         - name: config
           configMap:
@@ -63,6 +88,11 @@ spec:
         - name: history
           persistentVolumeClaim:
             claimName: status-history
+        - name: page
+          configMap:
+            name: status-page
+        - name: page-tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
@@ -86,11 +116,17 @@ spec:
       namespace: gateway
       sectionName: https
   hostnames:
-    - hypotheken.patrick-evers.nl
+    - hypotheek.patrick-evers.nl
   rules:
     - matches:
-        - method: GET
-        - method: HEAD
+        - path:
+            type: PathPrefix
+            value: /status
+          method: GET
+        - path:
+            type: PathPrefix
+            value: /status
+          method: HEAD
       backendRefs:
         - name: status
           port: 8080

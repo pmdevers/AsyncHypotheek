@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AsyncHypotheek Status</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+    article { border: 1px solid GrayText; border-radius: .5rem; margin: .75rem 0; padding: .8rem 1rem; }
+    h2 { margin: 0; font-size: 1.1rem; }
+    article p { margin: .4rem 0; }
+    .history { display: flex; gap: .15rem; min-height: .65rem; }
+    .history span { flex: 1; background: #198754; border-radius: .15rem; }
+    .history .down { background: #c93737; }
+  </style>
+  <script defer src="/status/status.js"></script>
+</head>
+<body>
+  <main>
+    <h1>AsyncHypotheek Status</h1>
+    <p>Beschikbaarheid binnen Kubernetes. Elke minuut gemeten; geen controle van de portaalroutes.</p>
+    <p id="message" role="status">Status ophalen…</p>
+    <section id="services" aria-label="Status per dienst"></section>
+  </main>
+</body>
+</html>

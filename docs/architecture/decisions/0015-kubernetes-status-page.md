@@ -6,16 +6,17 @@
 ## Context
 
 Users need one page with current availability and recent history for the six
-production AsyncHypotheek services, even when the application gateway routes
-for the portals are unhealthy.
+production AsyncHypotheek services, independent of the portal backends.
 
 ## Decision
 
-Run Gatus as a separate Kubernetes workload at `https://hypotheken.patrick-evers.nl`.
-It polls each service's existing `/ready` endpoint every minute via Kubernetes
-Service DNS. These are monitoring probes, not service-to-service business
-traffic. The status page does not use Kubernetes API credentials. Public
-results hide probe URLs, hostnames, conditions, and errors.
+Serve the page at `https://hypotheek.patrick-evers.nl/status` without changing
+other routes on the shared hostname. The page exposes only its assets and
+the read-only status results. Gatus runs behind the page and polls each
+service's existing `/ready` endpoint every minute via Kubernetes Service DNS.
+These are monitoring probes, not service-to-service business traffic. The
+status page does not use Kubernetes API credentials. Public results hide
+probe URLs, hostnames, conditions, and errors.
 
 Keep sample history in SQLite on a dedicated persistent volume. Run one
 replica with a `Recreate` deployment strategy so two processes do not share
