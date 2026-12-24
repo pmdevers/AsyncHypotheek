@@ -344,7 +344,7 @@ public class GebruikerBeheerTests
             await Assert.That(created.PasswordHash).IsNull();
             await Assert.That(created.Roles).IsEquivalentTo(new[] { Rol.Klant, Rol.Adviseur });
             var invited = (UserInvited)h.Producer.Produced[1].Value!;
-            await Assert.That(json.Value.InviteLink).IsEqualTo($"/wachtwoord?token={Uri.EscapeDataString(invited.Token)}");
+            await Assert.That(json.Value.InviteLink).IsEqualTo($"/adviseur/wachtwoord?token={Uri.EscapeDataString(invited.Token)}");
             await Assert.That(invited.ExpiresAt).IsEqualTo(h.Identity.Time.GetUtcNow().AddHours(48));
 
             // Only the hash is stored.

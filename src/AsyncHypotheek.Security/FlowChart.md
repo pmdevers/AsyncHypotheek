@@ -69,7 +69,7 @@ flowchart LR
 - A user without password has status `Uitgenodigd` and cannot log in. The invite token (32 random bytes,
   base64url) is valid 48 h and single use. Only its SHA-256 hash is stored in `PasswordTokens`. The token
   itself travels in the `UserInvited` event; in Development it is also logged (never in other
-  environments). The invite link is relative, `/wachtwoord?token=…`, and is served by the Adviseur UI through
+  environments). The invite link is relative, `/adviseur/wachtwoord?token=…`, and is served by the Adviseur UI through
   the gateway. Sending the invite by email is not built.
 - `POST /auth/password` (`{ token, password }`, antiforgery required) checks the
   token, requires at least 12 characters, produces `UserPasswordChanged` and

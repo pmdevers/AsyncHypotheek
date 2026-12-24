@@ -24,7 +24,7 @@ public class AuthOptions
     public TimeSpan InviteLifetime { get; set; } = TimeSpan.FromHours(48);
 
     /// <summary>Path (relative to the portal origin) of the set-password page that the invite link points to.</summary>
-    public string InviteLinkPath { get; set; } = "/wachtwoord";
+    public string InviteLinkPath { get; set; } = "/adviseur/wachtwoord";
 
     public int MinimumPasswordLength { get; set; } = 12;
 
