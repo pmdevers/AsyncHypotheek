@@ -18,7 +18,6 @@ flowchart LR
         ARefresh["POST /auth/refresh"]
         ALogout["POST /auth/logout"]
         APassword["POST /auth/password (invite token + new password)"]
-        ADevCreate["POST /development/adviseurs (Development only)"]
         AMe["GET /auth/me"]
         AJwks["GET /.well-known/jwks.json"]
         ASessions["SessionService + SigningKeyRing"]
@@ -27,7 +26,6 @@ flowchart LR
     subgraph Users["Users (Gebruiker per email + Rollen)"]
         UEvents@{ shape: h-cyl, label: "user-events" }
         UProjector["UserProjector (consumer)"]
-        USync["DevelopmentAdviseurPasswordSynchronizer"]
         UTokens[("PasswordTokens (hashed)")]
         UState@{ shape: h-cyl, label: "users" }
         UErrors@{ shape: h-cyl, label: "user-errors" }
@@ -41,9 +39,7 @@ flowchart LR
     Browser --> ARefresh --> ASessions
     Browser --> ALogout --> ASessions
     Browser --> APassword -->|"UserPasswordChanged"| UEvents
-    Browser --> ADevCreate -->|"UserCreated with development password hash"| UEvents
     APassword <--> UTokens
-    USync -->|"UserCreated (if missing) and UserPasswordChanged (Development only)"| UEvents
     Browser --> AMe --> ASessions
     Verifier --> AJwks --> ASessions
     ASessions <--> SecurityDB
@@ -55,17 +51,9 @@ flowchart LR
     UTokens <--> SecurityDB
 ```
 
-## Development seed and invite tokens
+## Adviseur onboarding and invite tokens
 
-- `POST /development/adviseurs` is mapped only in the `Development` environment
-  and requires the antiforgery header. It accepts an email, password and optional
-  display name, hashes the password in Security, and produces `UserCreated` for
-  a new Adviseur identity. It answers `202`; the user can log in after the
-  projector applies the event.
-- Development seed (`Seed:Adviseur`, `AdviseurSeedOptions`): `DevelopmentAdviseurPasswordSynchronizer`
-  produces `UserCreated` for the configured Adviseur when no such user exists and keeps its
-  password in sync with `UserPasswordChanged`. Event production is at-least-once; the projector
-  rejects a repeated `UserCreated`. Adviseurs are no longer provisioned from another service.
+- A Beheerder creates and invites new Adviseurs through `/beheer`, including in Development.
 - A user without password has status `Uitgenodigd` and cannot log in. The invite token (32 random bytes,
   base64url) is valid 48 h and single use. Only its SHA-256 hash is stored in `PasswordTokens`. The token
   itself travels in the `UserInvited` event; in Development it is also logged (never in other
@@ -100,7 +88,7 @@ flowchart LR
 
 ## Notes
 
-- `user-events` is produced by Security itself (the seed synchronizer, `POST /auth/password`, the
+- `user-events` is produced by Security itself (the Hoofdbeheerder synchronizer, `POST /auth/password`, the
   `/auth/gebruikers` API and `InviteHypotheekgever`); the old Adviseur `/api/users` producer is removed. The Klant-side
   producer does not exist yet. The Klant and Acceptant services no longer have a user feature.
 - Other HTTP handling: `/ready`, `/startup`, `/liveness` (any method) and the

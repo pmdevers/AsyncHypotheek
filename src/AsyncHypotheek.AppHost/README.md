@@ -31,9 +31,9 @@ PowerShell can generate a value with
 `[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`.
 Keep the keys outside version control and stable while replaying retained messages.
 
-Open Adviseur through the gateway. Use the
-[local Adviseur login flow](../../docs/development/adviseur-login.md) to
-log in with the seeded Adviseur, and create a Hypotheekgever via the Adviseur API. The
+Use the [local Adviseur login flow](../../docs/development/adviseur-login.md) to
+invite an Adviseur through `/beheer`, then log in as that Adviseur and create a
+Hypotheekgever via the Adviseur API. The
 Adviseur portal sends authenticated commands; a `202` acknowledges receipt,
 not the business outcome. The main API's legacy Dossier routes and projector
 are disabled in this profile. `dossiers` remains the Adviseur state feed.
@@ -88,9 +88,10 @@ effectively obsolete (ADR 0013 step 3); it can be deleted later.
 Security upserts the Hoofdbeheerder (ADR 0013) at startup from two AppHost
 parameters: `hoofdbeheerder-email` and `hoofdbeheerder-password` (secret). They
 reach the `security` resource as `Hoofdbeheerder__Email` and
-`Hoofdbeheerder__Password`. Set them outside source control, for example with
-`dotnet user-secrets set "Parameters:hoofdbeheerder-password" "<password>" --project src/AsyncHypotheek.AppHost`
-(at least 12 characters). In production the values come from the
+`Hoofdbeheerder__Password`. From the repository root, store the local values with
+`aspire secret set "Parameters:hoofdbeheerder-email" "<email>"` and
+`aspire secret set "Parameters:hoofdbeheerder-password"` (prompts for the
+password, at least 12 characters). In production the values come from the
 `asynchypotheek-hoofdbeheerder` ExternalSecret. The Hoofdbeheerder logs in to the
 admin portal at `/beheer` (login portal `beheer`).
 

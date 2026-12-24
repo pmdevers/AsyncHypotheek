@@ -16,12 +16,6 @@ public static partial class Logger
     public static partial void InviteIssuedForDevelopment(this ILogger logger, string user, string token);
 
     [LoggerMessage(
-        EventId = 1005,
-        Level = LogLevel.Information,
-        Message = "Development password synchronized for {User}")]
-    public static partial void PasswordSynchronized(this ILogger logger, string user);
-
-    [LoggerMessage(
         EventId = 1006,
         Level = LogLevel.Information,
         Message = "Hoofdbeheerder upserted from configuration")]

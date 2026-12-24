@@ -4,6 +4,7 @@
     <Project Path="src/AsyncHypotheek.ServiceDefaults/AsyncHypotheek.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/Portals/">
+    <Project Path="src/AsyncHypotheek.Developer/AsyncHypotheek.Developer.csproj" />
     <Project Path="src/AsyncHypotheek.Acceptant/AsyncHypotheek.Acceptant.csproj" />
     <Project Path="src/AsyncHypotheek.Adviseur/AsyncHypotheek.Adviseur.csproj" />
     <Project Path="src/AsyncHypotheek.Klant/AsyncHypotheek.Klant.csproj" />
@@ -23,9 +24,8 @@
     <File Path="index.md" />
     <File Path="NuGet.config" />
   </Folder>
-  <Folder Name="/src/">
+  <Folder Name="/Domains/">
     <Project Path="src/AsyncHypotheek.Aanvragen/AsyncHypotheek.Aanvragen.csproj" />
-    <Project Path="src/AsyncHypotheek.Developer/AsyncHypotheek.Developer.csproj" />
     <Project Path="src/AsyncHypotheek.FinancielePositie/AsyncHypotheek.FinancielePositie.csproj" />
     <Project Path="src/AsyncHypotheek.FinancieringsOpzet/AsyncHypotheek.FinancieringsOpzet.csproj" />
     <Project Path="src/AsyncHypotheek.Security/AsyncHypotheek.Security.csproj" />

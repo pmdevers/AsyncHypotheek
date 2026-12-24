@@ -1,15 +1,14 @@
 # Local Adviseur development flow
 
-This guide covers local `Development` only. It logs in with the seeded
-**Adviseur** **Gebruiker**, shows how to reach the `/beheer` admin portal with
-the **Hoofdbeheerder**, and verifies access to a protected **Dossier**
+This guide covers local `Development`: invite an **Adviseur** through `/beheer`,
+then log in as the Adviseur and verify access to a protected **Dossier**
 operation through the Aspire gateway.
 
 ## Prerequisites
 
 - .NET 10 SDK and the Aspire CLI
 - Podman running locally
-- A running AsyncHypotheek AppHost
+- [Local Hoofdbeheerder parameters](../../src/AsyncHypotheek.AppHost/README.md#hoofdbeheerder-and-admin-portal) configured
 
 Start the application with:
 
@@ -21,32 +20,6 @@ Use the Aspire dashboard to obtain the current `gateway` URL and the URLs for
 the `async-hypotheek` and `kafka` resources. Aspire resource URLs can change
 between runs; do not hard-code them.
 
-## Seeded Adviseur
-
-The Development configuration (`Seed:Adviseur` in
-`src/AsyncHypotheek.Security/appsettings.Development.json`) seeds this Adviseur:
-
-- Email: `dev.adviseur@example.com`
-- Name: `Dev Adviseur`
-
-In Development, the `DevelopmentAdviseurPasswordSynchronizer` in Security
-creates this Gebruiker when it does not exist yet (it produces a `UserCreated`
-event) and keeps its password in sync through the normal `UserPasswordChanged`
-event flow. The Adviseur portal builds its `AdviseurProfiel` from the
-`user-rollen` snapshot asynchronously. Event production is at-least-once and the
-projector ignores a repeated `UserCreated`, so restarts are safe.
-
-Configure the password outside the repository with user secrets:
-
-```powershell
-dotnet user-secrets set "Seed:Adviseur:Password" "<your-development-password>" `
-  --project src/AsyncHypotheek.Security
-```
-
-The password must contain at least 12 characters. Changing the configured value
-updates the seeded user on the next startup. The password is never logged or
-committed.
-
 ## Hoofdbeheerder and the `/beheer` admin portal
 
 Security hosts an admin portal at `/beheer` through the gateway (login portal
@@ -55,49 +28,16 @@ searches Gebruikers, assigns and removes roles, deactivates and reactivates
 Gebruikers, creates a Gebruiker and shows a one-time invite link, and reissues an
 invite (all through `/auth/gebruikers`).
 
-The Hoofdbeheerder is configured through the AppHost parameters
-`hoofdbeheerder-email` and `hoofdbeheerder-password` (secret), which Aspire passes
-to Security as `Hoofdbeheerder__Email` and `Hoofdbeheerder__Password`. Set the
-password outside source control:
+## Invite a local Adviseur
 
-```powershell
-dotnet user-secrets set "Parameters:hoofdbeheerder-password" "<your-development-password>" `
-  --project src/AsyncHypotheek.AppHost
-```
+1. Sign in at `/beheer` as a Beheerder.
+2. Create a Gebruiker with the `Adviseur` role, then share the one-time invite link
+   shown in the portal.
+3. Open the link on the gateway origin and set a password of at least 12
+   characters. Sign in to the Adviseur portal once the account is active.
 
-Invite links are relative (`/wachtwoord?token=…`) and are served by the Adviseur
-UI through the gateway; open the link on the gateway origin.
-
-## Create another local Adviseur identity
-
-Preferred: create a Gebruiker with the Adviseur role in `/beheer` and follow the
-invite link. Alternatively, the Security service maps this endpoint only in
-`Development`: `POST /auth/development/adviseurs`. Obtain the antiforgery token
-first, then send the chosen email and password through the gateway:
-
-```powershell
-$gateway = "https://localhost:<gateway-https-port>"
-$session = [Microsoft.PowerShell.Commands.WebRequestSession]::new()
-$token = (Invoke-WebRequest "$gateway/auth/antiforgery/token" `
-  -WebSession $session -SkipCertificateCheck).Content.Trim('"')
-
-Invoke-RestMethod "$gateway/auth/development/adviseurs" `
-  -Method Post `
-  -ContentType "application/json" `
-  -Headers @{ "X-XSRF-TOKEN" = $token } `
-  -WebSession $session `
-  -SkipCertificateCheck `
-  -Body (@{
-    email = "jane.jansen@example.com"
-    password = "<your-development-password>"
-    naam = "Jane Jansen"
-  } | ConvertTo-Json)
-```
-
-The endpoint hashes the password in Security and returns `202 Accepted`.
-
-`-SkipCertificateCheck` is only for a local HTTPS certificate that is not
-trusted by the machine.
+There is no automatic Adviseur creation or password synchronization in
+Development. Existing Adviseur accounts are unchanged.
 
 ## Verify protected access
 

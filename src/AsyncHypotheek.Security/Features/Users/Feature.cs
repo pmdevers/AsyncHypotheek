@@ -37,13 +37,6 @@ public static class Feature
             gebruikers.MapPost(ChangeRollen.ReactivateRoute, ChangeRollen.ReactivateAsync)
                 .AddEndpointFilter<RequireAntiforgery>();
 
-            if (app.Environment.IsDevelopment())
-            {
-                app.MapPost(CreateDevelopmentAdviseur.Route, CreateDevelopmentAdviseur.HandleAsync)
-                    .WithTags("Development")
-                    .AddEndpointFilter<RequireAntiforgery>();
-            }
-
             return app;
         }
     }
