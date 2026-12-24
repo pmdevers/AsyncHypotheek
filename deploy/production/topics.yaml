@@ -185,6 +185,30 @@ spec:
 apiVersion: cluster.redpanda.com/v1alpha2
 kind: Topic
 metadata:
+  name: hypotheekgever-uitnodigingen
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
+  name: hypotheekgever-koppelingen
+spec:
+  cluster:
+    staticConfiguration:
+      kafka:
+        brokers:
+          - 172.20.10.2:9092
+  partitions: 1
+---
+apiVersion: cluster.redpanda.com/v1alpha2
+kind: Topic
+metadata:
   name: hypotheekgevers
 spec:
   cluster:

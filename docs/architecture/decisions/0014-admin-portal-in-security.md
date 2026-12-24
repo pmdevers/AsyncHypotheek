@@ -51,3 +51,9 @@ Decided in
 
 - Security gains a frontend build and embedded `dist` (ADR 0008).
 - The Hoofdbeheerder configuration is a startup requirement outside Development.
+- Production Security replicas share a `ReadWriteMany` PVC on `nfs-client`,
+  mounted at `/home/app/.aspnet/DataProtection-Keys`. This keeps ASP.NET Core
+  Data Protection keys consistent across replicas and restarts so antiforgery
+  tokens can be validated by any replica. Restrict access to the key volume
+  and preserve it during redeployments; existing browser tokens must be
+  refreshed when switching from container-local keys.

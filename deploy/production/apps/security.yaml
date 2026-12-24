@@ -15,6 +15,7 @@ spec:
     spec:
       securityContext:
         runAsNonRoot: true
+        fsGroup: 1654
         seccompProfile:
           type: RuntimeDefault
       containers:
@@ -27,6 +28,9 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+          volumeMounts:
+            - name: data-protection-keys
+              mountPath: /home/app/.aspnet/DataProtection-Keys
           env:
             - name: ConnectionStrings__kafka
               valueFrom:
@@ -54,6 +58,22 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { cpu: 500m, memory: 384Mi }
+      volumes:
+        - name: data-protection-keys
+          persistentVolumeClaim:
+            claimName: security-data-protection-keys
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: security-data-protection-keys
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-client
+  resources:
+    requests:
+      storage: 1Gi
 ---
 apiVersion: v1
 kind: Service
