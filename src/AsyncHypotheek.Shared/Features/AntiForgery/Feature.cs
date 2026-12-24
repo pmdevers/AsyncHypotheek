@@ -6,11 +6,11 @@ public static class Feature
 {
     extension(WebApplication app)
     {
-        public void MapAntiForgery()
+        public void MapAntiForgery(string prefix = "")
         {
             app.UseAntiforgery();
 
-            var group = app.MapGroup("antiforgery");
+            var group = app.MapGroup($"{prefix}/antiforgery");
             group.MapGet(GetToken.Route, GetToken.HandleAsync);
         }
     }

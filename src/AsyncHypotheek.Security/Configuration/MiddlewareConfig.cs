@@ -1,5 +1,6 @@
 using AsyncHypotheek.Security.Features.Auth;
 using AsyncHypotheek.Security.Features.Users;
+using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
 
 namespace AsyncHypotheek.Security.Configuration;
@@ -32,6 +33,7 @@ public static class MiddlewareConfig
             app.UseAntiforgery();
             app.MapAuth();
             app.MapUsers();
+            app.MapUI("/beheer");
 
             return app;
         }

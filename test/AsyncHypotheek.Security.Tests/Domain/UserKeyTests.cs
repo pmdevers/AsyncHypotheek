@@ -9,17 +9,15 @@ public class UserKeyTests
         [Test]
         public async Task NormalizesEmailToLowerCase()
         {
-            var key = UserKey.Create(UserDomain.Adviseur, " Jane@Example.com ");
+            var key = UserKey.Create(" Jane@Example.com ");
             await Assert.That(key.Email.Value).IsEqualTo("jane@example.com");
         }
 
         [Test]
-        public async Task KeepsSameEmailInOtherDomainDistinct()
+        public async Task SameEmailInDifferentCaseIsTheSameKey()
         {
-            var adviseur = UserKey.Create(UserDomain.Adviseur, "jane@example.com");
-            var klant = UserKey.Create(UserDomain.Klant, "jane@example.com");
-            await Assert.That(adviseur).IsNotEqualTo(klant);
-            await Assert.That(adviseur.ToString()).IsEqualTo("adviseur:jane@example.com");
+            await Assert.That(UserKey.Create("JANE@example.com")).IsEqualTo(UserKey.Create("jane@example.com"));
+            await Assert.That(UserKey.Create("jane@example.com").ToString()).IsEqualTo("jane@example.com");
         }
     }
 
@@ -28,7 +26,7 @@ public class UserKeyTests
         [Test]
         public async Task RoundTripsToString()
         {
-            var key = UserKey.Create(UserDomain.Klant, "jane@example.com");
+            var key = UserKey.Create("jane@example.com");
             var parsed = UserKey.TryParse(key.ToString(), null, out var result);
             await Assert.That(parsed).IsTrue();
             await Assert.That(result).IsEqualTo(key);
@@ -37,10 +35,8 @@ public class UserKeyTests
         [Test]
         [Arguments(null)]
         [Arguments("")]
-        [Arguments("jane@example.com")]
-        [Arguments("onbekend:jane@example.com")]
-        [Arguments("adviseur:geen-email")]
-        [Arguments("0:jane@example.com")]
+        [Arguments("geen-email")]
+        [Arguments("adviseur:jane@example.com")]
         public async Task RejectsInvalidValue(string? value)
         {
             await Assert.That(UserKey.TryParse(value, null, out _)).IsFalse();

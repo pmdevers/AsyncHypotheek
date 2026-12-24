@@ -28,8 +28,7 @@ public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProv
 
             var dossier = await db.Dossiers.FindAsync([verzoek.DossierId], token);
             var bronnen = await LeesBronnenAsync(db, verzoek, dossier, token);
-            var nummer = verzoek.Actie == DossierActie.Aanmaken && dossier is null && bronnen.ActorBekend
-                && bronnen.Regisseur is not null && bronnen.Hypotheekgever is not null
+            var nummer = verzoek.Actie == DossierActie.Aanmaken && dossier is null && bronnen.Hypotheekgever is not null
                 ? await VolgendNummerAsync(db, token) : null;
             var nu = klok.GetUtcNow();
             nu = nu.AddTicks(-(nu.Ticks % TimeSpan.TicksPerMicrosecond));
@@ -59,12 +58,12 @@ public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProv
     private static async Task<Dossierbronnen> LeesBronnenAsync(AanvragenDbContext db, DossierVerzoek verzoek,
         Dossier? dossier, CancellationToken ct)
     {
-        var actor = await VindPersoonAsync(db, Persoonsoort.Medewerker, verzoek.ActorId, ct);
-        if (actor is null || (verzoek.Actie != DossierActie.Aanmaken && dossier?.RegisseurId != actor.Id))
-            return new(actor is not null);
+        // The actor and Regiseurs are validated by the portal and trusted via the signed message; only the Hypotheekgever
+        // and Financiering sources are read here, and only for a request that can be authorised.
+        var bevoegd = verzoek.Actie == DossierActie.Aanmaken || dossier?.RegisseurId == verzoek.ActorId;
+        if (!bevoegd)
+            return new();
 
-        var regisseur = verzoek.Actie is DossierActie.Aanmaken or DossierActie.RegisseurWijzigen
-            ? await VindPersoonAsync(db, Persoonsoort.Medewerker, verzoek.RegisseurId, ct) : actor;
         var hypotheekgever = verzoek.Actie switch
         {
             DossierActie.Aanmaken => await VindPersoonAsync(db, Persoonsoort.Hypotheekgever, verzoek.HypotheekgeverId, ct),
@@ -73,11 +72,9 @@ public sealed class DossierVerwerking(AanvragenTransacties transacties, TimeProv
         };
         var financiering = verzoek.Actie is DossierActie.FinancieringKoppelen or DossierActie.OfferteAanvragen
             && verzoek.FinancieringId is { } id ? NaarBevestiging(await db.Financieringen.FindAsync([id], ct)) : null;
-        var regisseurStand = regisseur is null ? null
-            : new MedewerkerStand(regisseur.Id, regisseur.Voornaam, regisseur.Achternaam, regisseur.Email);
         var hypotheekgeverStand = hypotheekgever is null ? null
             : new HypotheekgeverStand(hypotheekgever.Id, hypotheekgever.Voornaam, hypotheekgever.Achternaam);
-        return new(true, regisseurStand, hypotheekgeverStand, financiering, dossier?.IngediendeFinancieringId);
+        return new(hypotheekgeverStand, financiering, dossier?.IngediendeFinancieringId);
     }
 
     private static BevestigdeFinanciering? NaarBevestiging(Financieringsbron? bron)

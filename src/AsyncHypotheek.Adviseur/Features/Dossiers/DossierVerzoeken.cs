@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using AsyncHypotheek.Adviseur.Features.Auth;
+using AsyncHypotheek.Adviseur.Features.Profielen;
 using AsyncHypotheek.Shared.Contracts.Aanvragen;
 using Confluent.Kafka;
 using Microsoft.AspNetCore.Mvc;
@@ -19,40 +20,74 @@ public sealed class DossierVerzoeken(IKafkaProducer producer, IRegiseurContext r
     public const string VoorbereidRoute = KoppelRoute + "/voorbereiden";
     public const string BeschikbaarRoute = "/aanvragen";
 
-    public static Task<IResult> Aanmaken(
+    public static async Task<IResult> Aanmaken(
         [FromServices] DossierVerzoeken verzoeken,
+        [FromServices] AdviseurProfielen profielen,
         [FromHeader(Name = IdempotencyHeader)] string? sleutel,
         [FromBody] CreateDossier.Request? request,
         CancellationToken cancellationToken)
-        => request is { RegiseurId: { } regiseurId, HypotheekgeverId: { } hypotheekgeverId }
-            && regiseurId != Guid.Empty && hypotheekgeverId != Guid.Empty
-            ? verzoeken.VerstuurAsync(sleutel, (id, actor) =>
-                new(id, id, actor, DossierActie.Aanmaken, regiseurId, hypotheekgeverId), cancellationToken)
-            : Task.FromResult(OngeldigeInvoer());
+    {
+        if (request is not { RegiseurId: { } regiseurId, HypotheekgeverId: { } hypotheekgeverId }
+            || regiseurId == Guid.Empty || hypotheekgeverId == Guid.Empty)
+            return OngeldigeInvoer();
+        if (await RegiseurControle.ValideerAsync(profielen, regiseurId, cancellationToken) is { } afgewezen)
+            return afgewezen;
+        return await verzoeken.VerstuurAsync(sleutel, (id, actor) =>
+            new(id, id, actor, DossierActie.Aanmaken, regiseurId, hypotheekgeverId), cancellationToken);
+    }
 
-    public static Task<IResult> RegisseurWijzigen(Guid dossierId,
+    public static async Task<IResult> RegisseurWijzigen(Guid dossierId,
         [FromServices] DossierVerzoeken verzoeken,
+        [FromServices] AdviseurProfielen profielen,
+        [FromServices] DossierQueries dossiers,
+        [FromServices] IRegiseurContext ik,
         [FromHeader(Name = IdempotencyHeader)] string? sleutel,
         [FromBody] ReassignDossier.Request? request,
         CancellationToken cancellationToken)
-        => dossierId != Guid.Empty && request?.RegiseurId is { } regiseurId && regiseurId != Guid.Empty
-            ? verzoeken.VerstuurAsync(sleutel, (id, actor) =>
-                new(id, dossierId, actor, DossierActie.RegisseurWijzigen, regiseurId), cancellationToken)
-            : Task.FromResult(OngeldigeInvoer());
+    {
+        if (dossierId == Guid.Empty || request?.RegiseurId is not { } regiseurId || regiseurId == Guid.Empty)
+            return OngeldigeInvoer();
+        if (await RegiseurControle.ValideerAsync(profielen, regiseurId, cancellationToken) is { } afgewezen)
+            return afgewezen;
+
+        // Another active Adviseur may take over a Dossier whose Regiseur is inactive (ADR 0013). The portal read model
+        // only returns such a foreign Dossier; the Regiseur it saw is sent along and honoured by Aanvragen only while it
+        // is still the Dossier's Regiseur. An unknown Dossier is sent as before: Aanvragen answers "niet-toegestaan".
+        Guid? overnameVan = null;
+        if (await dossiers.FindVoorOvernameAsync(dossierId, cancellationToken) is { } dossier && dossier.RegiseurId != ik.RegiseurId)
+        {
+            if (!await profielen.IsActiefAsync(ik.RegiseurId, cancellationToken))
+                return TypedResults.NotFound(new ApiError(DossierErrorCodes.DossierNietGevonden, "Dossier niet gevonden."));
+            overnameVan = dossier.RegiseurId;
+        }
+
+        return await verzoeken.VerstuurAsync(sleutel, (id, actor) =>
+            new(id, dossierId, actor, DossierActie.RegisseurWijzigen, regiseurId, OvernameVan: overnameVan), cancellationToken);
+    }
 
     public static Task<IResult> FinancieringKoppelen(Guid dossierId,
         [FromServices] DossierVerzoeken verzoeken,
         [FromHeader(Name = IdempotencyHeader)] string? sleutel,
         [FromBody] FinancieringRequest? request,
         CancellationToken cancellationToken)
-        => verzoeken.MetFinancieringAsync(dossierId, sleutel, request, DossierActie.FinancieringKoppelen, cancellationToken);
+        => verzoeken.MetFinancieringAsync(dossierId, sleutel, request, DossierActie.FinancieringKoppelen, null, cancellationToken);
 
-    public static Task<IResult> OfferteAanvragen(Guid dossierId,
+    public static async Task<IResult> OfferteAanvragen(Guid dossierId,
         [FromServices] DossierVerzoeken verzoeken,
+        [FromServices] AdviseurProfielen profielen,
+        [FromServices] IRegiseurContext ik,
         [FromHeader(Name = IdempotencyHeader)] string? sleutel,
         [FromBody] FinancieringRequest? request,
         CancellationToken cancellationToken)
-        => verzoeken.MetFinancieringAsync(dossierId, sleutel, request, DossierActie.OfferteAanvragen, cancellationToken);
+    {
+        // The offer request embeds a snapshot of the Regiseur from the local AdviseurProfiel and is rejected (422) when
+        // that Regiseur is unknown or inactive (ADR 0013).
+        var profiel = await profielen.VindAsync(ik.RegiseurId, cancellationToken);
+        if (RegiseurControle.Beoordeel(profiel) is { } afgewezen)
+            return afgewezen;
+        var snapshot = new RegisseurBijIndiening((Guid)profiel!.Id, profiel.Voornaam, profiel.Achternaam, profiel.Email);
+        return await verzoeken.MetFinancieringAsync(dossierId, sleutel, request, DossierActie.OfferteAanvragen, snapshot, cancellationToken);
+    }
 
     public static Task<IResult> FinancieringVoorbereiden(Guid dossierId,
         [FromServices] DossierVerzoeken verzoeken,
@@ -69,16 +104,16 @@ public sealed class DossierVerzoeken(IKafkaProducer producer, IRegiseurContext r
             : Task.FromResult(OngeldigeInvoer());
 
     private Task<IResult> MetFinancieringAsync(Guid dossierId, string? sleutel, FinancieringRequest? request,
-        DossierActie actie, CancellationToken cancellationToken)
+        DossierActie actie, RegisseurBijIndiening? snapshot, CancellationToken cancellationToken)
         => dossierId != Guid.Empty && request?.FinancieringId is { } financieringId && financieringId != Guid.Empty
-            ? VerstuurAsync(sleutel, (id, actor) => new(id, dossierId, actor, actie, FinancieringId: financieringId),
+            ? VerstuurAsync(sleutel, (id, actor) => new(id, dossierId, actor, actie, FinancieringId: financieringId, Regiseur: snapshot),
                 cancellationToken)
             : Task.FromResult(OngeldigeInvoer());
 
     private async Task<IResult> VerstuurAsync(string? sleutel, Func<Guid, Guid, DossierVerzoek> maakVerzoek,
         CancellationToken cancellationToken)
     {
-        var actor = regiseur.MedewerkerId;
+        var actor = regiseur.RegiseurId;
         var verzoekId = Guid.NewGuid();
         if (sleutel is not null)
         {

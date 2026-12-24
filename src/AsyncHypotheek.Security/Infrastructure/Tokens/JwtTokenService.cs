@@ -9,7 +9,7 @@ namespace AsyncHypotheek.Security.Infrastructure.Tokens;
 
 public sealed record AccessTokenClaims(
     Guid Subject,
-    UserDomain Domain,
+    IReadOnlyList<Rol> Roles,
     string Email,
     string Name,
     Guid SessionId,
@@ -43,9 +43,10 @@ public static class JwtTokenService
             ["exp"] = claims.ExpiresAt.ToUnixTimeSeconds(),
             ["jti"] = Guid.NewGuid().ToString(),
             ["sid"] = claims.SessionId.ToString(),
-            ["domain"] = claims.Domain.ToString(),
             ["email"] = claims.Email,
             ["name"] = claims.Name,
+            // Repeated claim: a JSON array, also for a single role.
+            ["role"] = new JsonArray([.. claims.Roles.Select(x => (JsonNode?)JsonValue.Create(x.ToString()))]),
         };
 
         var signingInput = $"{Encode(header.ToJsonString())}.{Encode(payload.ToJsonString())}";
@@ -95,7 +96,7 @@ public static class JwtTokenService
 
             var claims = new AccessTokenClaims(
                 Guid.Parse(payload["sub"]!.GetValue<string>()),
-                Enum.Parse<UserDomain>(payload["domain"]!.GetValue<string>()),
+                ParseRoles(payload["role"]),
                 payload["email"]!.GetValue<string>(),
                 payload["name"]!.GetValue<string>(),
                 Guid.Parse(payload["sid"]!.GetValue<string>()),
@@ -111,6 +112,19 @@ public static class JwtTokenService
         {
             return malformed;
         }
+    }
+
+    private static Rol[] ParseRoles(JsonNode? node)
+    {
+        var roles = node switch
+        {
+            JsonArray array => array.Select(x => x!.GetValue<string>()),
+            JsonValue value => [value.GetValue<string>()],
+            _ => throw new FormatException("The role claim is missing."),
+        };
+
+        var parsed = RolSet.Normalize(roles.Select(x => Enum.Parse<Rol>(x)));
+        return parsed.Length > 0 ? parsed : throw new FormatException("The role claim is empty.");
     }
 
     private static string Encode(string json) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(json));

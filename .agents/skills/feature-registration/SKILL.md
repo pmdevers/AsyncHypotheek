@@ -34,7 +34,7 @@ Verify endpoint registration, DI resolution, route behavior, and tests using rep
 - `src/AsyncHypotheek/Configuration/MiddlewareConfig.cs` — explicit application-level feature registration.
 - `src/AsyncHypotheek/Features/Dossiers/Feature.cs` — grouped HTTP routes, Kafka topic, projector, and endpoint mapping.
 - `src/AsyncHypotheek/Features/Documents/Feature.cs` — feature mapping plus environment-specific antiforgery behavior.
-- `src/AsyncHypotheek/Features/Medewerkers/Feature.cs` and `src/AsyncHypotheek/Features/Hypotheekgevers/Feature.cs` — further feature examples.
+- `src/AsyncHypotheek/Features/Hypotheekgevers/Feature.cs` — further feature example.
 - `src/AsyncHypotheek/Program.cs` — application composition root.
 
 Registration is explicit; do not assume assembly scanning or automatic feature discovery. Route prefixes and methods must be resolved from each feature and its route constants.

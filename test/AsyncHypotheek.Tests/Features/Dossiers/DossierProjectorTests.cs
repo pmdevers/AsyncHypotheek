@@ -17,7 +17,7 @@ public class DossierProjectorTests
     [Test]
     public async Task DossierCreatedLeidtDossiernummerAfUitPartitieEnOffset()
     {
-        var regiseur = MedewerkerId.New();
+        var regiseur = RegiseurId.New();
 
         var result = await ApplyCreatedAsync(DossierId.New(), null,
             new DossierCreated(regiseur, AangemaaktOp), partition: 2, offset: 416);
@@ -32,7 +32,7 @@ public class DossierProjectorTests
     public async Task JaarKomtUitAangemaaktOpInAmsterdam()
     {
         var result = await ApplyCreatedAsync(DossierId.New(), null,
-            new DossierCreated(MedewerkerId.New(), new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero)), 0, 0);
+            new DossierCreated(RegiseurId.New(), new DateTimeOffset(2026, 12, 31, 23, 30, 0, TimeSpan.Zero)), 0, 0);
 
         await Assert.That(result.State!.Dossiernummer.Value).IsEqualTo("2027-1-000001");
     }
@@ -43,7 +43,7 @@ public class DossierProjectorTests
         var gever = HypotheekgeverId.New();
 
         var result = await ApplyCreatedAsync(DossierId.New(), null,
-            new DossierCreated(MedewerkerId.New(), AangemaaktOp, gever), 0, 0);
+            new DossierCreated(RegiseurId.New(), AangemaaktOp, gever), 0, 0);
 
         await Assert.That(result.State!.HypotheekgeverId).IsEqualTo(gever);
     }
@@ -52,7 +52,7 @@ public class DossierProjectorTests
     public async Task ReplayGeeftDezelfdeWaarden()
     {
         var id = DossierId.New();
-        var message = new DossierCreated(MedewerkerId.New(), AangemaaktOp);
+        var message = new DossierCreated(RegiseurId.New(), AangemaaktOp);
         var eerste = (await ApplyCreatedAsync(id, null, message, 3, 99)).State!;
         var tweede = (await ApplyCreatedAsync(id, null, message, 3, 99)).State!;
 
@@ -63,7 +63,7 @@ public class DossierProjectorTests
     [Test]
     public async Task ZelfdeOffsetOpTweePartitiesGeeftVerschillendeNummers()
     {
-        var message = new DossierCreated(MedewerkerId.New(), AangemaaktOp);
+        var message = new DossierCreated(RegiseurId.New(), AangemaaktOp);
         var a = (await ApplyCreatedAsync(DossierId.New(), null, message, 0, 7)).State!;
         var b = (await ApplyCreatedAsync(DossierId.New(), null, message, 1, 7)).State!;
 
@@ -75,9 +75,9 @@ public class DossierProjectorTests
     public async Task DossierCreatedOpBestaandDossierFaalt()
     {
         var bestaand = (await ApplyCreatedAsync(DossierId.New(), null,
-            new DossierCreated(MedewerkerId.New(), AangemaaktOp), 0, 0)).State!;
+            new DossierCreated(RegiseurId.New(), AangemaaktOp), 0, 0)).State!;
 
-        var result = await ApplyCreatedAsync(bestaand.Id, bestaand, new DossierCreated(MedewerkerId.New(), AangemaaktOp), 0, 1);
+        var result = await ApplyCreatedAsync(bestaand.Id, bestaand, new DossierCreated(RegiseurId.New(), AangemaaktOp), 0, 1);
 
         await Assert.That(result.Success).IsFalse();
     }

@@ -2,7 +2,7 @@ using System.Text.Json;
 using AsyncHypotheek.Adviseur.Domain;
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
-using AsyncHypotheek.Adviseur.Features.Medewerkers;
+using AsyncHypotheek.Adviseur.Features.Profielen;
 using AsyncHypotheek.Adviseur.Tests.Support;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -15,13 +15,13 @@ public class ReassignDossierTests
     {
         var h = new DossierHarness();
         var target = Guid.NewGuid(); var dossier = Guid.NewGuid();
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(target, "Piet", "Pieters"), default);
+        await h.ActiefeAdviseur(target, "Piet", "Pieters");
         await h.Dossier("2026-1-000001", regiseur: owner, id: dossier);
         return (h, dossier, target);
     }
 
     private static Task<IResult> Post(DossierHarness h, RecordingProducer p, Guid dossier, ReassignDossier.Request? r)
-        => ReassignDossier.HandleAsync(dossier, p, h.Queries, new MedewerkerQueries(h.Db), r, default);
+        => ReassignDossier.HandleAsync(dossier, p, h.Queries, h.Profielen, h.Regiseur, r, default);
 
     [Test]
     public async Task ProducesWijzigRegiseurKeyedByDossierIdAndReturns202()
@@ -37,14 +37,14 @@ public class ReassignDossierTests
         var (topic, key, value) = producer.Produced.Single();
         await Assert.That(topic).IsEqualTo("dossier-events");
         await Assert.That((Guid)(DossierId)key!).IsEqualTo(dossier);
-        await Assert.That((Guid)((WijzigRegiseur)value!).MedewerkerId).IsEqualTo(target);
+        await Assert.That((Guid)((WijzigRegiseur)value!).RegiseurId).IsEqualTo(target);
     }
 
     [Test]
-    public async Task EventWireShapeIsExactlyMedewerkerId()
+    public async Task EventWireShapeIsExactlyRegiseurId()
     {
-        var json = JsonSerializer.Serialize(new WijzigRegiseur(MedewerkerId.From(Guid.Empty)));
-        await Assert.That(json).IsEqualTo("{\"MedewerkerId\":\"00000000-0000-0000-0000-000000000000\"}");
+        var json = JsonSerializer.Serialize(new WijzigRegiseur(RegiseurId.From(Guid.Empty)));
+        await Assert.That(json).IsEqualTo("{\"RegiseurId\":\"00000000-0000-0000-0000-000000000000\"}");
     }
 
     [Test]
@@ -70,13 +70,77 @@ public class ReassignDossierTests
     }
 
     [Test]
-    public async Task UnknownTargetIs400RegiseurOnbekendAndNothingIsProduced()
+    public async Task UnknownTargetIs422RegiseurOnbekendAndNothingIsProduced()
     {
         var (h, dossier, _) = await SeedAsync();
         using var _h = h;
         var producer = new RecordingProducer();
-        var result = (BadRequest<ApiError>)await Post(h, producer, dossier, new(Guid.NewGuid()));
+        var result = (JsonHttpResult<ApiError>)await Post(h, producer, dossier, new(Guid.NewGuid()));
+        await Assert.That(result.StatusCode).IsEqualTo(422);
         await Assert.That(result.Value!.Code).IsEqualTo(DossierErrorCodes.RegiseurOnbekend);
+        await Assert.That(producer.Produced.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task InactiveTargetIs422RegiseurInactief()
+    {
+        var (h, dossier, target) = await SeedAsync();
+        using var _h = h;
+        await h.Snapshot(target, ["Klant"]); // role without Adviseur: inactive
+        var producer = new RecordingProducer();
+        var result = (JsonHttpResult<ApiError>)await Post(h, producer, dossier, new(target));
+        await Assert.That(result.StatusCode).IsEqualTo(422);
+        await Assert.That(result.Value!.Code).IsEqualTo(DossierErrorCodes.RegiseurInactief);
+        await Assert.That(producer.Produced.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task ActiveAdviseurMayTakeOverDossierOfInactiveRegiseur()
+    {
+        var owner = Guid.NewGuid();
+        var (h, dossier, target) = await SeedAsync(owner);
+        using var _h = h;
+        await h.ActiefeAdviseur(owner);
+        await h.ActiefeAdviseur(h.Me); // the caller
+        await h.Snapshot(owner, []);   // owner deactivated
+        var producer = new RecordingProducer();
+
+        var result = await Post(h, producer, dossier, new(target));
+
+        await Assert.That(result).IsTypeOf<Accepted<ReassignDossier.Response>>();
+        await Assert.That(producer.Produced.Count).IsEqualTo(1);
+    }
+
+    [Test]
+    public async Task OtherAdviseurMayNotTakeOverDossierOfActiveRegiseur()
+    {
+        var owner = Guid.NewGuid();
+        var (h, dossier, target) = await SeedAsync(owner);
+        using var _h = h;
+        await h.ActiefeAdviseur(owner);
+        await h.ActiefeAdviseur(h.Me);
+        var producer = new RecordingProducer();
+
+        var result = await Post(h, producer, dossier, new(target));
+
+        await Assert.That(result).IsTypeOf<NotFound<ApiError>>();
+        await Assert.That(producer.Produced.Count).IsEqualTo(0);
+    }
+
+    [Test]
+    public async Task InactiveCallerMayNotTakeOverDossierOfInactiveRegiseur()
+    {
+        var owner = Guid.NewGuid();
+        var (h, dossier, target) = await SeedAsync(owner);
+        using var _h = h;
+        await h.ActiefeAdviseur(owner);
+        await h.Snapshot(owner, []);
+        await h.Snapshot(h.Me, []);
+        var producer = new RecordingProducer();
+
+        var result = await Post(h, producer, dossier, new(target));
+
+        await Assert.That(result).IsTypeOf<NotFound<ApiError>>();
         await Assert.That(producer.Produced.Count).IsEqualTo(0);
     }
 

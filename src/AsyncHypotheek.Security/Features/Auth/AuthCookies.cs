@@ -26,5 +26,5 @@ public static class AuthCookies
     };
 
     public static SessionResponse ToResponse(AccessTokenClaims claims)
-        => new(claims.Subject, claims.Domain.ToString(), claims.Email, claims.Name, claims.ExpiresAt);
+        => new(claims.Subject, [.. claims.Roles.Select(x => x.ToString())], claims.Email, claims.Name, claims.ExpiresAt);
 }

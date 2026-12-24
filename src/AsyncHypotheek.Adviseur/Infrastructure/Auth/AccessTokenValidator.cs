@@ -8,7 +8,7 @@ namespace AsyncHypotheek.Adviseur.Infrastructure.Auth;
 
 public sealed record AccessTokenClaims(
     Guid Subject,
-    string Domain,
+    IReadOnlyList<string> Roles,
     string Email,
     string Name,
     Guid SessionId,
@@ -65,7 +65,7 @@ public sealed class AccessTokenValidator(IJwksKeyProvider keys, TimeProvider tim
 
             var claims = new AccessTokenClaims(
                 Guid.Parse(root.GetProperty("sub").GetString()!),
-                root.GetProperty("domain").GetString()!,
+                ParseRoles(root.GetProperty("role")),
                 root.GetProperty("email").GetString()!,
                 root.GetProperty("name").GetString()!,
                 Guid.Parse(root.GetProperty("sid").GetString()!),
@@ -81,4 +81,10 @@ public sealed class AccessTokenValidator(IJwksKeyProvider keys, TimeProvider tim
             return malformed;
         }
     }
+
+    // The role claim is repeated: a JSON array (or a single string).
+    private static string[] ParseRoles(JsonElement element)
+        => element.ValueKind == JsonValueKind.Array
+            ? [.. element.EnumerateArray().Select(x => x.GetString()!)]
+            : [element.GetString()!];
 }

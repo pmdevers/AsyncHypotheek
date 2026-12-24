@@ -8,7 +8,7 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 public static class Feature
 {
     public const string DossiersTopic = AanvraagTopics.Dossiers;
-    public const string MedewerkersTopic = "medewerkers";
+    public const string UserRollenTopic = AsyncHypotheek.Shared.Contracts.Gebruikers.GebruikerTopics.UserRollen;
     public const string HypotheekgeversTopic = "hypotheekgevers";
 
     extension(IServiceCollection services)
@@ -16,6 +16,7 @@ public static class Feature
         public IServiceCollection AddDossiersFeature()
         {
             services.AddScoped<DossierReadModel>();
+            services.AddScoped<Profielen.AdviseurProfielen>();
             services.AddScoped<DossierQueries>();
             services.AddSingleton<DossierFinancieringen>();
             services.AddScoped<DossierVerzoeken>();
@@ -36,7 +37,7 @@ public static class Feature
                 app.MapTopic(DossiersTopic, ConsumeAuthentiekDossier);
             else
                 app.MapTopic(DossiersTopic, ConsumeDossier);
-            app.MapTopic(MedewerkersTopic, ConsumeMedewerker);
+            app.MapTopic(UserRollenTopic, Profielen.AdviseurProfielen.Consume);
             app.MapTopic(HypotheekgeversTopic, ConsumeHypotheekgever);
 
             var group = api.MapGroup("dossiers").WithTags("Dossiers");
@@ -88,12 +89,6 @@ public static class Feature
             return Task.CompletedTask;
         }
     }
-
-    public static Task ConsumeMedewerker(
-        [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,
-        [FromValue] MedewerkerState state,
-        CancellationToken cancellationToken)
-        => readModel.UpsertMedewerkerAsync(state, cancellationToken);
 
     public static Task ConsumeHypotheekgever(
         [MinimalKafka.Attributes.FromServices] DossierReadModel readModel,

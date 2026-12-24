@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adviseur
+  labels:
+    app: adviseur
+spec:
+  selector:
+    matchLabels:
+      app: adviseur
+  template:
+    metadata:
+      labels:
+        app: adviseur
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: adviseur
+          image: ghcr.io/pmdevers/async-hypotheek-adviseur:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ConnectionStrings__kafka
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: kafka }
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: redis }
+            - name: ConnectionStrings__adviseurdb
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: adviseurdb }
+            # Documented exception to ADR 0001: JWKS is fetched from Security.
+            - name: Auth__SecurityBaseAddress
+              value: http://security:8080
+          startupProbe:
+            httpGet: { path: /startup, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 100m, memory: 192Mi }
+            limits: { cpu: 1, memory: 512Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adviseur
+spec:
+  selector:
+    app: adviseur
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

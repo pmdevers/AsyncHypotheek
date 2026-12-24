@@ -1,6 +1,6 @@
 using AsyncHypotheek.Adviseur.Domain;
 using AsyncHypotheek.Adviseur.Features.Auth;
-using AsyncHypotheek.Adviseur.Features.Medewerkers;
+using AsyncHypotheek.Adviseur.Features.Profielen;
 using Microsoft.AspNetCore.Mvc;
 using MinimalKafka.Producing;
 
@@ -8,14 +8,15 @@ namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 
 /// <summary>
 /// Local declaration of the event on <c>dossier-events</c> (key: <see cref="DossierId"/>). The main API's
-/// <c>WijzigRegiseur(MedewerkerId MedewerkerId)</c> is the wire contract, so the JSON property is
-/// <c>MedewerkerId</c> (PascalCase, id as GUID string) even though it names the new Regiseur.
+/// <c>WijzigRegiseur(RegiseurId RegiseurId)</c> is the wire contract: JSON property <c>RegiseurId</c>
+/// (PascalCase, the new Regiseur's SubjectId as GUID string).
 /// </summary>
-public sealed record WijzigRegiseur(MedewerkerId MedewerkerId);
+public sealed record WijzigRegiseur(RegiseurId RegiseurId);
 
 /// <summary>
-/// <c>POST /api/dossiers/{id}/regiseur</c> (decision ticket #29, build ticket #30): only the current Regiseur may
-/// hand a Dossier over. A Dossier that is not the caller's is indistinguishable from an unknown one (404). Produces
+/// <c>POST /api/dossiers/{id}/regiseur</c> (decision ticket #29, build ticket #30): the current Regiseur may hand a
+/// Dossier over; when the current Regiseur is inactive any active Adviseur may take it over (ADR 0013). The new Regiseur
+/// must be an active Adviseur (422). Any other Dossier is indistinguishable from an unknown one (404). Produces
 /// <see cref="WijzigRegiseur"/> and answers 202; the read model moves the row asynchronously and the realtime
 /// stream sends <c>verwijderd</c> to the old Regiseur. Produce is at-least-once; the event is idempotent (last write wins).
 /// </summary>
@@ -31,24 +32,26 @@ public static class ReassignDossier
         [FromRoute] Guid dossierId,
         [FromServices] IKafkaProducer producer,
         [FromServices] DossierQueries dossiers,
-        [FromServices] MedewerkerQueries medewerkers,
+        [FromServices] AdviseurProfielen profielen,
+        [FromServices] AsyncHypotheek.Adviseur.Features.Auth.IRegiseurContext ik,
         [FromBody] Request? request,
         CancellationToken cancellationToken)
     {
         // Ownership first: DossierQueries carries the mandatory RegiseurId predicate (foreign == unknown).
-        if (await dossiers.FindAsync(dossierId, cancellationToken) is null)
+        var dossier = await dossiers.FindVoorOvernameAsync(dossierId, cancellationToken);
+        if (dossier is null || (dossier.RegiseurId != ik.RegiseurId && !await profielen.IsActiefAsync(ik.RegiseurId, cancellationToken)))
             return TypedResults.NotFound(new ApiError(DossierErrorCodes.DossierNietGevonden, "Dossier niet gevonden."));
 
         if (request?.RegiseurId is not { } regiseurId || regiseurId == Guid.Empty)
             return TypedResults.BadRequest(new ApiError(DossierErrorCodes.OngeldigeInvoer, "regiseurId is verplicht."));
 
-        if (!await medewerkers.BestaatAsync(regiseurId, cancellationToken))
-            return TypedResults.BadRequest(new ApiError(DossierErrorCodes.RegiseurOnbekend, "Onbekende Regiseur."));
+        if (await RegiseurControle.ValideerAsync(profielen, regiseurId, cancellationToken) is { } afgewezen)
+            return afgewezen;
 
         await producer.ProduceAsync(
             CreateDossier.EventsTopic,
             DossierId.From(dossierId),
-            new WijzigRegiseur(MedewerkerId.From(regiseurId)),
+            new WijzigRegiseur(RegiseurId.From(regiseurId)),
             cancellationToken: cancellationToken);
 
         return TypedResults.Accepted($"/api/dossiers/{dossierId}", new Response(dossierId, regiseurId));

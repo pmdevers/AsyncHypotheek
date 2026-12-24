@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: acceptant
+  labels:
+    app: acceptant
+spec:
+  selector:
+    matchLabels:
+      app: acceptant
+  template:
+    metadata:
+      labels:
+        app: acceptant
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: acceptant
+          image: ghcr.io/pmdevers/async-hypotheek-acceptant:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ConnectionStrings__kafka
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: kafka }
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: redis }
+          startupProbe:
+            httpGet: { path: /startup, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: acceptant
+spec:
+  selector:
+    app: acceptant
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

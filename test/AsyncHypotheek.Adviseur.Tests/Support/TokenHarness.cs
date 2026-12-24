@@ -23,7 +23,7 @@ public sealed class TokenHarness : HttpMessageHandler, IHttpClientFactory
     public AuthOptions Options { get; } = new() { SecurityBaseAddress = "https://security.test" };
     public bool SecurityDown { get; set; }
     public int JwksRequests { get; private set; }
-    public Guid MedewerkerId { get; } = Guid.NewGuid();
+    public Guid SubjectId { get; } = Guid.NewGuid();
 
     public JwksKeyProvider Provider => new(
         this, new ConfigurationBuilder().Build(), Time, Microsoft.Extensions.Options.Options.Create(Options),
@@ -42,7 +42,7 @@ public sealed class TokenHarness : HttpMessageHandler, IHttpClientFactory
 
     public void Publish(string kid) => _published.Add(kid);
 
-    public string Issue(string kid, TimeSpan? lifetime = null, string domain = "Adviseur")
+    public string Issue(string kid, TimeSpan? lifetime = null, string role = "Adviseur")
     {
         var header = new JsonObject { ["alg"] = "RS256", ["typ"] = "JWT", ["kid"] = kid };
         var now = Time.GetUtcNow();
@@ -50,11 +50,11 @@ public sealed class TokenHarness : HttpMessageHandler, IHttpClientFactory
         {
             ["iss"] = Options.Issuer,
             ["aud"] = Options.Audience,
-            ["sub"] = MedewerkerId.ToString(),
+            ["sub"] = SubjectId.ToString(),
             ["iat"] = now.ToUnixTimeSeconds(),
             ["exp"] = (now + (lifetime ?? TimeSpan.FromMinutes(15))).ToUnixTimeSeconds(),
             ["sid"] = Guid.NewGuid().ToString(),
-            ["domain"] = domain,
+            ["role"] = new JsonArray(role),
             ["email"] = "jan@example.com",
             ["name"] = "Jan",
         };

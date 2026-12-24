@@ -10,9 +10,9 @@ import { foutSleutel } from "@/i18n"
 import { ApiError } from "@/lib/api"
 import { useApi } from "@/features/auth/useApi"
 import { useSession } from "@/features/auth/useSession"
-import { draagDossierOver, zoekMedewerkers } from "./api"
+import { draagDossierOver, zoekAdviseurs } from "./api"
 import { maakVerzoeksleutel } from "./verzoeken"
-import type { Medewerker } from "./types"
+import type { Adviseur } from "./types"
 
 const props = defineProps<{ dossierId: string; dossiernummer: string }>()
 const emit = defineEmits<{ overgedragen: [naam: string] }>()
@@ -26,10 +26,10 @@ const session = useSession()
 
 const open = ref(false)
 const zoekTekst = ref("")
-const resultaten = ref<Medewerker[]>([])
+const resultaten = ref<Adviseur[]>([])
 const zoekenBezig = ref(false)
 const zoekFout = ref(false)
-const gekozen = ref<Medewerker | null>(null)
+const gekozen = ref<Adviseur | null>(null)
 const bezig = ref(false)
 const fout = ref<unknown>(null)
 let volgnummer = 0
@@ -37,7 +37,7 @@ let controller: AbortController | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 const verzoeksleutel = maakVerzoeksleutel()
 
-// Only the current Regiseur can see (and reassign) the Dossier, so that is the signed-in Medewerker.
+// Only the current Regiseur can see (and reassign) the Dossier, so that is the signed-in Adviseur.
 const kandidaten = computed(() => resultaten.value.filter((m) => m.id !== session.sessie.value?.subjectId))
 const foutMelding = computed(() =>
   t(fout.value instanceof ApiError ? foutSleutel(fout.value.code) : "fouten.onbekend"),
@@ -50,7 +50,7 @@ async function zoek() {
   zoekenBezig.value = true
   zoekFout.value = false
   try {
-    const lijst = await zoekMedewerkers(api, zoekTekst.value, controller.signal)
+    const lijst = await zoekAdviseurs(api, zoekTekst.value, controller.signal)
     if (huidig === volgnummer) resultaten.value = lijst
   } catch {
     if (huidig === volgnummer) zoekFout.value = true
@@ -79,8 +79,8 @@ function bijZoeken() {
   timer = setTimeout(() => void zoek(), zoekVertraging)
 }
 
-function kies(medewerker: Medewerker) {
-  gekozen.value = medewerker
+function kies(adviseur: Adviseur) {
+  gekozen.value = adviseur
   fout.value = null
 }
 

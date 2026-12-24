@@ -1,5 +1,7 @@
 using AsyncHypotheek.Adviseur.Features.Auth;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
+using AsyncHypotheek.Adviseur.Features.Profielen;
+using AsyncHypotheek.Shared.Contracts.Gebruikers;
 using AsyncHypotheek.Adviseur.Infrastructure.Storage;
 using AsyncHypotheek.Features.Channels;
 using Microsoft.EntityFrameworkCore;
@@ -11,9 +13,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace AsyncHypotheek.Adviseur.Tests.Support;
 
-public sealed class FakeRegiseurContext(Guid medewerkerId) : IRegiseurContext
+public sealed class FakeRegiseurContext(Guid regiseurId) : IRegiseurContext
 {
-    public Guid MedewerkerId { get; set; } = medewerkerId;
+    public Guid RegiseurId { get; set; } = regiseurId;
 }
 
 /// <summary>
@@ -32,6 +34,8 @@ public sealed class DossierHarness : IDisposable
     public AdviseurDbContext Db { get; }
     public DossierReadModel Writer { get; }
     public DossierFinancieringen Financieringen { get; }
+    public AdviseurProfielen Profielen { get; }
+    public FakeTimeProvider Time { get; } = new(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
     public InMemoryEventTransport Transport { get; } = new();
     public EventChannel<DossierWijziging> Channel { get; }
 
@@ -44,11 +48,21 @@ public sealed class DossierHarness : IDisposable
         Financieringen = new DossierFinancieringen(new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions())), config);
         Writer = new DossierReadModel(Db, new DossierPublisher(Channel, NullLogger<DossierPublisher>.Instance),
             Financieringen, NullLogger<DossierReadModel>.Instance);
+        Profielen = new AdviseurProfielen(Db, new DossierPublisher(Channel, NullLogger<DossierPublisher>.Instance), Time,
+            NullLogger<AdviseurProfielen>.Instance);
     }
 
+    /// <summary>Applies a <c>user-rollen</c> snapshot with the given roles, like the consumer would.</summary>
+    public Task Snapshot(Guid userId, string[]? rollen, string voornaam = "Test", string achternaam = "Adviseur")
+        => Profielen.VerwerkAsync(userId, new UserRollen(userId, rollen, $"{voornaam}@example.test".ToLowerInvariant(), voornaam, achternaam),
+            tombstone: false, default);
+
+    public Task ActiefeAdviseur(Guid userId, string voornaam = "Test", string achternaam = "Adviseur")
+        => Snapshot(userId, [GebruikerRollen.Adviseur], voornaam, achternaam);
+
     /// <summary>A fresh context (own change tracker), like a separate request, over the same data.</summary>
-    public DossierQueries QueriesAs(Guid medewerkerId)
-        => new(new AdviseurDbContext(_options), new FakeRegiseurContext(medewerkerId), Financieringen);
+    public DossierQueries QueriesAs(Guid regiseurId)
+        => new(new AdviseurDbContext(_options), new FakeRegiseurContext(regiseurId), Financieringen);
 
     public DossierQueries Queries => QueriesAs(Me);
 

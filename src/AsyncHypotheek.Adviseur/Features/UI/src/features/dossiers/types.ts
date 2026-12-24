@@ -50,8 +50,8 @@ export interface DossierEvent {
   dossier: DossierDetail | null
 }
 
-/** Matches MedewerkerItem (names only). */
-export interface Medewerker {
+/** Matches AdviseurItem (names only). */
+export interface Adviseur {
   id: string
   naam: string
 }

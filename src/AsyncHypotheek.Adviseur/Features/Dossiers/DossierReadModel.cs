@@ -1,11 +1,13 @@
+using AsyncHypotheek.Adviseur.Domain;
 using AsyncHypotheek.Adviseur.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace AsyncHypotheek.Adviseur.Features.Dossiers;
 
 /// <summary>
-/// Write side of the Dossier read model: idempotent upserts by id from the <c>dossiers</c>,
-/// <c>medewerkers</c> and <c>hypotheekgevers</c> state topics. Delivery is at-least-once and topics are
+/// Write side of the Dossier read model: idempotent upserts by id from the <c>dossiers</c> and
+/// <c>hypotheekgevers</c> state topics (Regiseur names and activity come from the local
+/// <c>AdviseurProfiel</c>, see <c>AdviseurProfielen</c>). Delivery is at-least-once and topics are
 /// not ordered relative to each other, so every method is last-write-wins on the entity's own key and
 /// safe to replay, and names are reconciled in both directions (name arrives first / Dossier arrives first).
 /// Every committed write bumps <see cref="DossierOverzicht.Versie"/> and then publishes a realtime event
@@ -66,34 +68,6 @@ public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publ
         await publisher.PublishAsync(DossierWijziging.Bijgewerkt(row), cancellationToken);
     }
 
-    public async Task UpsertMedewerkerAsync(MedewerkerState state, CancellationToken cancellationToken)
-    {
-        if (state.Id == Guid.Empty)
-        {
-            logger.LogWarning("Medewerker state skipped: missing id.");
-            return;
-        }
-
-        var naam = Combine(state.Voornaam, state.Achternaam);
-        var entry = await db.MedewerkerNamen.FirstOrDefaultAsync(x => x.Id == state.Id, cancellationToken);
-        if (entry is null)
-            db.MedewerkerNamen.Add(new MedewerkerNaam { Id = state.Id, Naam = naam });
-        else
-            entry.Naam = naam;
-        await db.SaveChangesAsync(cancellationToken);
-
-        var rows = await db.Dossiers.Where(x => x.RegiseurId == state.Id && x.RegiseurNaam != naam).ToListAsync(cancellationToken);
-        foreach (var row in rows)
-        {
-            row.RegiseurNaam = naam;
-            row.Versie++;
-        }
-        if (rows.Count > 0)
-            await db.SaveChangesAsync(cancellationToken);
-        foreach (var row in rows)
-            await publisher.PublishAsync(DossierWijziging.Bijgewerkt(row), cancellationToken);
-    }
-
     public async Task UpsertHypotheekgeverAsync(HypotheekgeverState state, CancellationToken cancellationToken)
     {
         if (state.Id == Guid.Empty)
@@ -132,8 +106,11 @@ public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publ
     /// <summary>Copies the known names onto the row; returns whether anything changed.</summary>
     private async Task<bool> ApplyNamesAsync(DossierOverzicht row, CancellationToken cancellationToken)
     {
-        var regiseurNaam = await db.MedewerkerNamen.AsNoTracking()
-            .Where(x => x.Id == row.RegiseurId).Select(x => x.Naam).FirstOrDefaultAsync(cancellationToken) ?? "";
+        var regiseurId = AdviseurId.From(row.RegiseurId);
+        var regiseur = await db.AdviseurProfielen.AsNoTracking().FirstOrDefaultAsync(x => x.Id == regiseurId, cancellationToken);
+        var regiseurNaam = regiseur?.Naam ?? "";
+        // Unknown profile (not consumed yet) is not "inactief": only a known, deactivated profile is flagged.
+        var regiseurInactief = regiseur is { Actief: false };
         var hypotheekgever = row.HypotheekgeverId is { } id
             ? await db.HypotheekgeverNamen.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, cancellationToken)
             : null;
@@ -141,9 +118,11 @@ public sealed class DossierReadModel(AdviseurDbContext db, DossierPublisher publ
         var achternaam = hypotheekgever?.Achternaam ?? "";
 
         var changed = row.RegiseurNaam != regiseurNaam
+            || row.RegiseurInactief != regiseurInactief
             || row.HypotheekgeverNaam != naam
             || row.HypotheekgeverAchternaam != achternaam;
         row.RegiseurNaam = regiseurNaam;
+        row.RegiseurInactief = regiseurInactief;
         row.HypotheekgeverNaam = naam;
         row.HypotheekgeverAchternaam = achternaam;
         return changed;

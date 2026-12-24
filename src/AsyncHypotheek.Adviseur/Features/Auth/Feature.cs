@@ -28,7 +28,7 @@ public static class Feature
                 .AddPolicy(RegiseurPolicy, policy => policy
                     .AddAuthenticationSchemes(AccessTokenAuthenticationHandler.SchemeName)
                     .RequireAuthenticatedUser()
-                    .RequireClaim(AuthClaims.Domain, AuthClaims.AdviseurDomain));
+                    .RequireClaim(AuthClaims.Role, AuthClaims.AdviseurRole));
 
             return services;
         }

@@ -15,7 +15,7 @@ public class SessionEndpointsTests
     private static async Task<(string Access, string Refresh)> LoginAsync(IdentityHarness h)
     {
         var context = IdentityHarness.NewContext();
-        await h.LoginAsync(context, UserDomain.Adviseur, "jane@example.com", IdentityHarness.Password);
+        await h.LoginAsync(context, Portal.Adviseur, "jane@example.com", IdentityHarness.Password);
         return (
             IdentityHarness.CookieValue(IdentityHarness.SetCookie(context, "ah_access")!),
             IdentityHarness.CookieValue(IdentityHarness.SetCookie(context, "ah_refresh")!));
@@ -34,7 +34,7 @@ public class SessionEndpointsTests
         var result = (Ok<SessionResponse>)await MeAsync(h, $"ah_access={access}");
 
         await Assert.That(result.Value!.SubjectId).IsEqualTo(user.SubjectId);
-        await Assert.That(result.Value.Domain).IsEqualTo("Adviseur");
+        await Assert.That(result.Value.Roles).IsEquivalentTo(new[] { "Adviseur" });
         await Assert.That(result.Value.ExpiresAt).IsEqualTo(h.Time.GetUtcNow().AddMinutes(15));
     }
 

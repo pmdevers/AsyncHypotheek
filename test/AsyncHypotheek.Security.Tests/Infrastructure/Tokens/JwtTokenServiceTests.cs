@@ -10,7 +10,7 @@ public class JwtTokenServiceTests
     private static readonly SigningKey Key = SigningKeyRing.CreateKey(Now);
 
     private static AccessTokenClaims Claims(DateTimeOffset? expiresAt = null) => new(
-        Guid.NewGuid(), UserDomain.Adviseur, "jane@example.com", "Jane", Guid.NewGuid(), Now, expiresAt ?? Now.AddMinutes(15));
+        Guid.NewGuid(), [Rol.Klant, Rol.Adviseur], "jane@example.com", "Jane", Guid.NewGuid(), Now, expiresAt ?? Now.AddMinutes(15));
 
     [Test]
     public async Task AcceptsTokenSignedWithPublishedKey()
@@ -22,8 +22,23 @@ public class JwtTokenServiceTests
 
         await Assert.That(result.Status).IsEqualTo(TokenStatus.Valid);
         await Assert.That(result.Claims!.Subject).IsEqualTo(claims.Subject);
-        await Assert.That(result.Claims.Domain).IsEqualTo(UserDomain.Adviseur);
+        await Assert.That(result.Claims.Roles).IsEquivalentTo(new[] { Rol.Klant, Rol.Adviseur });
         await Assert.That(result.Claims.SessionId).IsEqualTo(claims.SessionId);
+    }
+
+    [Test]
+    public async Task IssuesRepeatedRoleClaimAndNoDomainClaim()
+    {
+        var token = JwtTokenService.Issue(Claims(), Key, Options);
+
+        var payload = System.Text.Json.Nodes.JsonNode.Parse(
+            System.Text.Encoding.UTF8.GetString(Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(token.Split('.')[1])))!.AsObject();
+
+        await Assert.That(payload.ContainsKey("domain")).IsFalse();
+        await Assert.That(payload["role"]!.AsArray().Select(x => x!.GetValue<string>()).ToArray())
+            .IsEquivalentTo(new[] { "Klant", "Adviseur" });
+        foreach (var claim in new[] { "sub", "sid", "email", "name" })
+            await Assert.That(payload.ContainsKey(claim)).IsTrue();
     }
 
     [Test]

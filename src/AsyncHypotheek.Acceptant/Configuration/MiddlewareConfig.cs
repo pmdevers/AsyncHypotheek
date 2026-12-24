@@ -1,3 +1,4 @@
+using AsyncHypotheek.Acceptant.Features.Profielen;
 using AsyncHypotheek.Shared.Features.UI;
 using Scalar.AspNetCore;
 
@@ -19,6 +20,7 @@ public static class MiddlewareConfig
                 app.MapScalarApiReference("/openapi");
             }
 
+            app.MapProfielen();
             app.MapUI("/acceptant");
 
             return app;

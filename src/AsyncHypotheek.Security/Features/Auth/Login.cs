@@ -11,7 +11,7 @@ public static class Login
 {
     public const string Route = "/login";
 
-    public record Request([Required] UserDomain Domain, [Required] string Email, [Required] string Password);
+    public record Request([Required] string Email, [Required] string Password, [Required] Portal Portal);
 
     // Verified against when the user does not exist, so timing does not reveal existence.
     private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(null!, Guid.NewGuid().ToString());
@@ -28,7 +28,7 @@ public static class Login
         var invalid = AuthResults.Unauthorized(ErrorCodes.OnjuisteGegevens, "Onjuiste gegevens.");
 
         if (string.IsNullOrWhiteSpace(request.Email) || string.IsNullOrEmpty(request.Password)
-            || !Enum.IsDefined(request.Domain))
+            || !Enum.IsDefined(request.Portal))
             return invalid;
 
         var ip = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
@@ -40,7 +40,7 @@ public static class Login
                 statusCode: StatusCodes.Status429TooManyRequests);
         }
 
-        if (!UserKey.TryParse($"{request.Domain}:{request.Email}", null, out var key))
+        if (!UserKey.TryParse(request.Email, null, out var key))
             return invalid;
 
         var user = await sessions.FindUserAsync(key, cancellationToken);
@@ -49,6 +49,16 @@ public static class Login
         // A user without a password (still invited) can never log in.
         if (user?.PasswordHash is null || verification == PasswordVerificationResult.Failed)
             return invalid;
+
+        // A deactivated user is indistinguishable from a wrong password.
+        if (user.Gedeactiveerd)
+            return invalid;
+
+        // Credentials are proven; the user may learn that this portal is not available to them.
+        if (!user.HasRol(request.Portal.RequiredRol()))
+            return TypedResults.Json(
+                new ApiError(ErrorCodes.GeenToegang, "Geen toegang tot dit portaal."),
+                statusCode: StatusCodes.Status403Forbidden);
 
         var session = await sessions.StartAsync(user, cancellationToken);
         AuthCookies.Set(httpContext.Response, session, options.Value);

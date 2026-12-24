@@ -113,38 +113,15 @@ namespace AsyncHypotheek.Infrastructure.Storage.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("bigint");
 
+                    b.Property<Guid?>("KlantSubjectId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Voornaam")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
 
                     b.ToTable("Hypotheekgevers");
-                });
-
-            modelBuilder.Entity("AsyncHypotheek.Domain.Entities.Medewerker", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Achternaam")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<long?>("KafkaOffset")
-                        .IsConcurrencyToken()
-                        .HasColumnType("bigint");
-
-                    b.Property<string>("Voornaam")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Medewerkers");
                 });
 #pragma warning restore 612, 618
         }

@@ -6,7 +6,6 @@ namespace AsyncHypotheek.Aanvragen.Features.Dossiers;
 
 internal static class DossierTopics
 {
-    private const string Medewerkers = "medewerkers";
     private const string Hypotheekgevers = "hypotheekgevers";
     private static readonly JsonSerializerOptions Leesopties = new() { PropertyNameCaseInsensitive = true };
 
@@ -14,7 +13,6 @@ internal static class DossierTopics
     {
         app.MapTopic(AanvraagTopics.Verzoeken, VerwerkVerzoekAsync);
         app.MapTopic(AanvraagTopics.Financieringsbeelden, VerwerkFinancieringAsync);
-        app.MapTopic(Medewerkers, VerwerkMedewerkerAsync);
         app.MapTopic(Hypotheekgevers, VerwerkHypotheekgeverAsync);
     }
 
@@ -48,25 +46,6 @@ internal static class DossierTopics
         await context.RequestServices.GetRequiredService<Bronprojecties>().VerwerkFinancieringAsync(
             new(bron.Schemaversie, bron.Bronversie, bron.DossierId, bron.FinancieringId, bron.Beschikbaar, beeld),
             context.CancellationToken);
-    }
-
-    private static async Task VerwerkMedewerkerAsync(KafkaContext context)
-    {
-        var id = LeesSleutel(context);
-        if (id == Guid.Empty)
-        {
-            MeldOngeldig(context);
-            return;
-        }
-        var bron = Lees<MedewerkerStand>(context.Value);
-        if (context.Value is not null && bron?.Id != id)
-        {
-            MeldOngeldig(context);
-            bron = null;
-        }
-
-        await context.RequestServices.GetRequiredService<Bronprojecties>()
-            .VerwerkMedewerkerAsync(id, bron, context.Partition, context.Offset, context.CancellationToken);
     }
 
     private static async Task VerwerkHypotheekgeverAsync(KafkaContext context)

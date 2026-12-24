@@ -57,7 +57,8 @@ public class SessionService(
             return new RefreshResult(RefreshStatus.Expired, null);
 
         var user = await context.Users.FindAsync([row.UserId], cancellationToken);
-        if (user is null)
+        // A deactivated or role-less user can no longer refresh; the roles in the new token are the current ones.
+        if (user is null || user.Gedeactiveerd || user.Rollen.Length == 0)
         {
             await RevokeAsync(row.SessionId, cancellationToken);
             return new RefreshResult(RefreshStatus.Invalid, null);
@@ -73,6 +74,18 @@ public class SessionService(
         var now = time.GetUtcNow();
         var tokens = await context.RefreshTokens
             .Where(x => x.SessionId == sessionId && x.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+        foreach (var token in tokens)
+            token.RevokedAt = now;
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Revokes every session of a user (role removed, deactivated, password changed by configuration).</summary>
+    public async Task RevokeUserSessionsAsync(UserKey user, CancellationToken cancellationToken)
+    {
+        var now = time.GetUtcNow();
+        var tokens = await context.RefreshTokens
+            .Where(x => x.UserId == user && x.RevokedAt == null)
             .ToListAsync(cancellationToken);
         foreach (var token in tokens)
             token.RevokedAt = now;
@@ -98,7 +111,7 @@ public class SessionService(
             expiresAt = sessionExpiresAt;
 
         var claims = new AccessTokenClaims(
-            user.SubjectId, user.UserId.Domain, user.UserId.Email.Value, user.Name.Value, sessionId, now, expiresAt);
+            user.SubjectId, user.Rollen, user.UserId.Email.Value, user.Name.Value, sessionId, now, expiresAt);
         var signingKey = await keys.GetSigningKeyAsync(cancellationToken);
         var accessToken = JwtTokenService.Issue(claims, signingKey, options.Value);
 

@@ -23,6 +23,9 @@ public class AuthOptions
     /// <summary>How long a set-password (invite) token is valid.</summary>
     public TimeSpan InviteLifetime { get; set; } = TimeSpan.FromHours(48);
 
+    /// <summary>Path (relative to the portal origin) of the set-password page that the invite link points to.</summary>
+    public string InviteLinkPath { get; set; } = "/adviseur/wachtwoord";
+
     public int MinimumPasswordLength { get; set; } = 12;
 
     public int LoginAttemptsPerWindow { get; set; } = 5;

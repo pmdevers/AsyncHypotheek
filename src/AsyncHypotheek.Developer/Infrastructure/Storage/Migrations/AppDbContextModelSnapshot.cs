@@ -64,9 +64,6 @@ namespace AsyncHypotheek.Developer.Infrastructure.Storage.Migrations
                     b.Property<DateTimeOffset>("LastUpdated")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<string>("MedewerkerId")
-                        .HasColumnType("text");
-
                     b.Property<bool>("ReconciliationPending")
                         .HasColumnType("boolean");
 

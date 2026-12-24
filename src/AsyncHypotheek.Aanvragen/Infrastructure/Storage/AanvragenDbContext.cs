@@ -49,7 +49,7 @@ internal sealed class VerwerktVerzoek
     public required string UitkomstJson { get; init; }
 }
 
-internal enum Persoonsoort { Medewerker = 1, Hypotheekgever }
+internal enum Persoonsoort { Hypotheekgever = 1 }
 
 internal sealed class Persoon
 {
@@ -60,7 +60,6 @@ internal sealed class Persoon
     public bool Verwijderd { get; set; }
     public string? Voornaam { get; set; }
     public string? Achternaam { get; set; }
-    public string? Email { get; set; }
 }
 
 internal sealed class Financieringsbron

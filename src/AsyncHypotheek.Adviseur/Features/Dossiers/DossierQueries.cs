@@ -22,10 +22,19 @@ public sealed class DossierQueries(AdviseurDbContext db, IRegiseurContext regise
     public const int StandaardGrootte = 25;
     public const int MaxGrootte = 100;
 
-    private IQueryable<DossierOverzicht> Scoped => db.Dossiers.AsNoTracking().Where(x => x.RegiseurId == regiseur.MedewerkerId);
+    private IQueryable<DossierOverzicht> Scoped => db.Dossiers.AsNoTracking().Where(x => x.RegiseurId == regiseur.RegiseurId);
 
     public Task<DossierOverzicht?> FindAsync(Guid id, CancellationToken cancellationToken)
         => Scoped.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+    /// <summary>
+    /// Lookup for reassignment (ADR 0013): the caller's own Dossier, or a Dossier whose Regiseur is inactive (flag
+    /// "Regiseur inactief"), which any active Adviseur may take over. The caller's own activity is the caller's check.
+    /// Every other Dossier is indistinguishable from an unknown one.
+    /// </summary>
+    public Task<DossierOverzicht?> FindVoorOvernameAsync(Guid id, CancellationToken cancellationToken)
+        => db.Dossiers.AsNoTracking().FirstOrDefaultAsync(
+            x => x.Id == id && (x.RegiseurId == regiseur.RegiseurId || x.RegiseurInactief), cancellationToken);
 
     public async Task<GetDossier.Response?> FindDetailAsync(Guid id, CancellationToken cancellationToken)
     {

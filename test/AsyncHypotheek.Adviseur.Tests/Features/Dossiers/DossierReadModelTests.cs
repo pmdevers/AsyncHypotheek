@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AsyncHypotheek.Adviseur.Features.Dossiers;
 using AsyncHypotheek.Adviseur.Tests.Support;
+using AsyncHypotheek.Shared.Contracts.Gebruikers;
 
 namespace AsyncHypotheek.Adviseur.Tests.Features.Dossiers;
 
@@ -56,7 +57,7 @@ public class DossierReadModelTests
         await Assert.That(before.RegiseurNaam).IsEqualTo("");
 
         await h.Gever(gever, "Jan", "Jansen");
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(h.Me, "Piet", "Pieters"), default);
+        await h.ActiefeAdviseur(h.Me, "Piet", "Pieters");
 
         var after = await h.Queries.FindAsync(id, default);
         await Assert.That(after!.HypotheekgeverNaam).IsEqualTo("Jan Jansen");
@@ -69,7 +70,7 @@ public class DossierReadModelTests
         using var h = new DossierHarness();
         var gever = Guid.NewGuid();
         await h.Gever(gever, "Jan", "Jansen");
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(h.Me, "Piet", "Pieters"), default);
+        await h.ActiefeAdviseur(h.Me, "Piet", "Pieters");
         var id = Guid.NewGuid();
 
         await h.Dossier("2026-000001", id: id, hypotheekgever: gever);
@@ -102,14 +103,14 @@ public class DossierReadModelTests
     }
 
     [Test]
-    public async Task MedewerkerNameUpdateRefreshesRegiseurNameOnTheirRows()
+    public async Task ProfielNameUpdateRefreshesRegiseurNameOnTheirRows()
     {
         using var h = new DossierHarness();
         var id = Guid.NewGuid();
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(h.Me, "Piet", "Pieters"), default);
+        await h.ActiefeAdviseur(h.Me, "Piet", "Pieters");
         await h.Dossier("2026-000001", id: id);
 
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(h.Me, "Pieter", "Pieters"), default);
+        await h.ActiefeAdviseur(h.Me, "Pieter", "Pieters");
 
         await Assert.That((await h.Queries.FindAsync(id, default))!.RegiseurNaam).IsEqualTo("Pieter Pieters");
     }
@@ -149,7 +150,7 @@ public class DossierReadModelTests
         using var h = new DossierHarness();
         await h.Writer.UpsertDossierAsync(new DossierState(Guid.Empty, "2026-000001", DateTimeOffset.UnixEpoch, h.Me, Guid.Empty, null, Guid.Empty), default);
         await h.Writer.UpsertDossierAsync(new DossierState(Guid.NewGuid(), " ", DateTimeOffset.UnixEpoch, h.Me, Guid.Empty, null, Guid.Empty), default);
-        await h.Writer.UpsertMedewerkerAsync(new MedewerkerState(Guid.Empty, "x", "y"), default);
+        await h.Snapshot(Guid.Empty, [GebruikerRollen.Adviseur], "x", "y");
 
         await Assert.That((await h.Queries.ListAsync(null, DossierSortering.Achternaam, null, 1, 25, default)).Totaal).IsEqualTo(0);
     }
@@ -170,10 +171,6 @@ public class DossierReadModelTests
         await Assert.That(state.Dossiernummer).IsEqualTo("2026-000123");
         await Assert.That(state.RegiseurId).IsEqualTo(me);
         await Assert.That(state.Financieringen!.Count).IsEqualTo(1);
-
-        var medewerker = JsonSerializer.Deserialize<MedewerkerState>(
-            $$"""{"Id":"{{me}}","Voornaam":"Piet","Achternaam":"Pieters","Email":"p@example.com"}""")!;
-        await Assert.That(medewerker.Achternaam).IsEqualTo("Pieters");
 
         var gever = JsonSerializer.Deserialize<HypotheekgeverState>($$"""{"Id":"{{id}}"}""")!;
         await Assert.That(gever.Voornaam).IsNull();

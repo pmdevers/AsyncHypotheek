@@ -9,13 +9,10 @@ public static class DossierBeslissingen
     {
         if (verzoek.VerzoekId == Guid.Empty || verzoek.DossierId == Guid.Empty || verzoek.ActorId == Guid.Empty)
             return Resultaat(verzoek, false, "ongeldige-invoer");
-        if (!bronnen.ActorBekend)
-            return Resultaat(verzoek, false, "niet-toegestaan");
-
         if (verzoek.Actie == DossierActie.Aanmaken)
             return Aanmaken(verzoek, dossier, bronnen, nu, dossiernummer);
 
-        if (dossier is null || dossier.RegiseurId != verzoek.ActorId)
+        if (dossier is null || !IsBevoegd(verzoek, dossier))
             return Resultaat(verzoek, false, "niet-toegestaan");
 
         if (verzoek.Actie == DossierActie.RegisseurWijzigen)
@@ -47,8 +44,6 @@ public static class DossierBeslissingen
             return Resultaat(verzoek, false, "dossier-bestaat");
         if (!GeldigId(verzoek.RegisseurId) || !GeldigId(verzoek.HypotheekgeverId))
             return Resultaat(verzoek, false, "ongeldige-invoer");
-        if (bronnen.Regisseur?.Id != verzoek.RegisseurId)
-            return Resultaat(verzoek, false, "regisseur-onbekend");
         if (bronnen.Hypotheekgever?.Id != verzoek.HypotheekgeverId)
             return Resultaat(verzoek, false, "hypotheekgever-onbekend");
 
@@ -58,12 +53,16 @@ public static class DossierBeslissingen
         return Resultaat(verzoek, true, "aangemaakt", stand);
     }
 
+    // The current Regiseur, or (RegisseurWijzigen only) another Adviseur taking over from the Regiseur the portal saw as inactive.
+    private static bool IsBevoegd(DossierVerzoek verzoek, DossierStand dossier)
+        => dossier.RegiseurId == verzoek.ActorId
+            || (verzoek.Actie == DossierActie.RegisseurWijzigen && GeldigId(verzoek.OvernameVan)
+                && verzoek.OvernameVan == dossier.RegiseurId);
+
     private static DossierBesluit RegisseurWijzigen(DossierVerzoek verzoek, DossierStand dossier, Dossierbronnen bronnen)
     {
         if (!GeldigId(verzoek.RegisseurId))
             return Resultaat(verzoek, false, "ongeldige-invoer");
-        if (bronnen.Regisseur?.Id != verzoek.RegisseurId)
-            return Resultaat(verzoek, false, "regisseur-onbekend");
         return Resultaat(verzoek, true, "regisseur-gewijzigd", dossier with { RegiseurId = verzoek.RegisseurId!.Value });
     }
 
@@ -93,7 +92,7 @@ public static class DossierBeslissingen
         DateTimeOffset nu, Financieringsbeeld? financiering)
     {
         if (financiering?.FinancieringId != verzoek.FinancieringId || !Financieringscontrole.IsVolledig(financiering)
-            || bronnen.Regisseur is not { } regisseur || regisseur.Id != verzoek.ActorId
+            || verzoek.Regiseur is not { } regisseur || regisseur.RegiseurId != verzoek.ActorId
             || bronnen.Hypotheekgever is not { } hypotheekgever || hypotheekgever.Id != dossier.HypotheekgeverId
             || !Volledig(regisseur.Voornaam, regisseur.Achternaam, regisseur.Email,
                 hypotheekgever.Voornaam, hypotheekgever.Achternaam))
@@ -102,7 +101,7 @@ public static class DossierBeslissingen
         return Resultaat(verzoek, true, "offerte-aangevraagd", dossier with { OfferteAangevraagdDoor = verzoek.ActorId },
             new(1, dossier.Id, dossier.Dossiernummer, nu.ToUniversalTime(),
                 new(hypotheekgever.Id, hypotheekgever.Voornaam!, hypotheekgever.Achternaam!),
-                new(regisseur.Id, regisseur.Voornaam!, regisseur.Achternaam!, regisseur.Email!), financiering!));
+                regisseur, financiering!));
     }
 
     private static DossierBesluit Resultaat(DossierVerzoek verzoek, bool geslaagd, string code, DossierStand? stand = null,
@@ -119,9 +118,7 @@ public static class DossierBeslissingen
 public sealed record DossierBesluit(DossierUitkomst Uitkomst, DossierStand? NieuweStand,
     DossierbeeldBijIndiening? Indiening, FinancieringVoorDossier? Financieringsopdracht);
 
-public sealed record Dossierbronnen(bool ActorBekend, MedewerkerStand? Regisseur = null,
-    HypotheekgeverStand? Hypotheekgever = null, BevestigdeFinanciering? Financiering = null,
-    Guid? IngediendeFinancieringId = null);
+public sealed record Dossierbronnen(HypotheekgeverStand? Hypotheekgever = null,
+    BevestigdeFinanciering? Financiering = null, Guid? IngediendeFinancieringId = null);
 
-public sealed record MedewerkerStand(Guid Id, string? Voornaam, string? Achternaam, string? Email);
 public sealed record HypotheekgeverStand(Guid Id, string? Voornaam, string? Achternaam);

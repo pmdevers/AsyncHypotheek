@@ -41,7 +41,7 @@ public class AuthEndpointsTests
         using (var scope = app.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var user = new User { UserId = UserKey.Create(UserDomain.Adviseur, "jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane" };
+            var user = new User { UserId = UserKey.Create("jane@example.com"), SubjectId = Guid.NewGuid(), Name = "Jane", Rollen = [Rol.Adviseur] };
             user.PasswordHash = new PasswordHasher<User>().HashPassword(user, Password);
             db.Users.Add(user);
             await db.SaveChangesAsync();
@@ -84,7 +84,7 @@ public class AuthEndpointsTests
 
         foreach (var route in new[] { "/auth/login", "/auth/logout", "/auth/refresh" })
         {
-            var response = await client.PostAsJsonAsync(route, new { domain = "Adviseur", email = "jane@example.com", password = Password });
+            var response = await client.PostAsJsonAsync(route, new { portal = "adviseur", email = "jane@example.com", password = Password });
             var error = await response.Content.ReadFromJsonAsync<ApiError>();
 
             await Assert.That(response.StatusCode).IsEqualTo(HttpStatusCode.BadRequest);
@@ -101,7 +101,7 @@ public class AuthEndpointsTests
         var (token, antiforgeryCookie) = await AntiforgeryAsync(client);
 
         var login = await client.SendAsync(Post("/auth/login", token, antiforgeryCookie,
-            new { domain = "Adviseur", email = "Jane@Example.com", password = Password }));
+            new { portal = "adviseur", email = "Jane@Example.com", password = Password }));
         await Assert.That(login.StatusCode).IsEqualTo(HttpStatusCode.OK);
         var sessionCookies = CookieHeader(login, "ah_access", "ah_refresh");
 

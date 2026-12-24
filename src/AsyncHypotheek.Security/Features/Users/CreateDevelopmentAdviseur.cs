@@ -10,7 +10,7 @@ using MinimalKafka.Producing;
 
 namespace AsyncHypotheek.Security.Features.Users;
 
-/// <summary>Creates a ready-to-login Adviseur identity for local Development only.</summary>
+/// <summary>Creates a ready-to-login Gebruiker with the Adviseur role for local Development only.</summary>
 public static class CreateDevelopmentAdviseur
 {
     public const string Route = "/development/adviseurs";
@@ -30,7 +30,7 @@ public static class CreateDevelopmentAdviseur
         if (!environment.IsDevelopment())
             return TypedResults.NotFound();
 
-        if (request is null || !UserKey.TryParse($"Adviseur:{request.Email}", null, out var key))
+        if (request is null || !UserKey.TryParse(request.Email, null, out var key))
             return InvalidInput("email is verplicht en moet geldig zijn.");
 
         if (string.IsNullOrEmpty(request.Password)
@@ -43,7 +43,7 @@ public static class CreateDevelopmentAdviseur
         if (await context.Users.AsNoTracking().AnyAsync(x => x.UserId == key, cancellationToken))
         {
             return TypedResults.Conflict(
-                new ApiError("gebruiker_bestaat_al", "Er bestaat al een Adviseur met dit e-mailadres."));
+                new ApiError("gebruiker_bestaat_al", "Er bestaat al een gebruiker met dit e-mailadres."));
         }
 
         var subjectId = Guid.NewGuid();
@@ -61,7 +61,7 @@ public static class CreateDevelopmentAdviseur
         await producer.ProduceAsync(
             UserProjector.EventsTopic,
             key,
-            new UserCreated(subjectId, name, passwordHash),
+            new UserCreated(subjectId, name, passwordHash, [Rol.Adviseur]),
             cancellationToken: cancellationToken);
 
         return TypedResults.Accepted(

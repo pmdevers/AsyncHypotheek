@@ -3,13 +3,13 @@ import { ApiError, mePath, refreshPath, type ApiClient } from "@/lib/api"
 
 export interface Sessie {
   subjectId: string
-  domain: string
+  roles: string[]
   email: string
   name: string
   expiresAt: string
 }
 
-export const domein = "Adviseur"
+export const portaal = "adviseur"
 const refreshVoorVerloopMs = 60_000
 // Prevents a tight refresh loop when the server hands out a nearly expired session.
 const minimaleWachtMs = 5_000
@@ -71,7 +71,7 @@ export function createSession({ api, naarLogin, now = Date.now }: SessionDeps) {
   }
 
   async function login(email: string, password: string): Promise<void> {
-    set(await api.post<Sessie>("/auth/login", { domain: domein, email, password }))
+    set(await api.post<Sessie>("/auth/login", { email, password, portal: portaal }))
     geladen.value = true
   }
 

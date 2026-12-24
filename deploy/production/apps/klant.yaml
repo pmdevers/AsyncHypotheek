@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: klant
+  labels:
+    app: klant
+spec:
+  selector:
+    matchLabels:
+      app: klant
+  template:
+    metadata:
+      labels:
+        app: klant
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: klant
+          image: ghcr.io/pmdevers/async-hypotheek-klant:latest
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: ConnectionStrings__kafka
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: kafka }
+            - name: ConnectionStrings__Redis
+              valueFrom:
+                secretKeyRef: { name: asynchypotheek-connections, key: redis }
+          startupProbe:
+            httpGet: { path: /startup, port: http }
+            periodSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet: { path: /liveness, port: http }
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /ready, port: http }
+            periodSeconds: 10
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits: { cpu: 500m, memory: 384Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: klant
+spec:
+  selector:
+    app: klant
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

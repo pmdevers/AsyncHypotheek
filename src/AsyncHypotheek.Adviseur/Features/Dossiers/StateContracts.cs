@@ -16,9 +16,6 @@ public sealed record DossierState(
     List<Guid>? Financieringen,
     Guid OfferteAangevraagdDoor);
 
-/// <summary>Value of the <c>medewerkers</c> topic (key: MedewerkerId).</summary>
-public sealed record MedewerkerState(Guid Id, string? Voornaam, string? Achternaam);
-
 /// <summary>
 /// Value of the <c>hypotheekgevers</c> topic (key: HypotheekgeverId). Today the producing state only
 /// carries <c>Id</c>; <c>Voornaam</c>/<c>Achternaam</c> are optional so names show up as soon as the

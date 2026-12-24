@@ -33,13 +33,17 @@ public sealed class IdentityHarness : IDisposable
         Limiter = new LoginRateLimiter(Time, options);
     }
 
-    public async Task<User> AddUserAsync(UserDomain domain = UserDomain.Adviseur, string email = "jane@example.com")
+    public Task<User> AddUserAsync(Rol rol = Rol.Adviseur, string email = "jane@example.com")
+        => AddUserAsync(email, rol);
+
+    public async Task<User> AddUserAsync(string email, params Rol[] roles)
     {
         var user = new User
         {
-            UserId = UserKey.Create(domain, email),
+            UserId = UserKey.Create(email),
             SubjectId = Guid.NewGuid(),
             Name = "Jane",
+            Rollen = RolSet.Normalize(roles),
         };
         user.PasswordHash = Hasher.HashPassword(user, Password);
         Db.Users.Add(user);
@@ -47,9 +51,9 @@ public sealed class IdentityHarness : IDisposable
         return user;
     }
 
-    public Task<IResult> LoginAsync(HttpContext httpContext, UserDomain domain, string email, string password)
+    public Task<IResult> LoginAsync(HttpContext httpContext, Portal portal, string email, string password)
         => Login.HandleAsync(
-            new Login.Request(domain, email, password), Sessions, Limiter, Hasher,
+            new Login.Request(email, password, portal), Sessions, Limiter, Hasher,
             Microsoft.Extensions.Options.Options.Create(Options), httpContext, CancellationToken.None);
 
     public static DefaultHttpContext NewContext(string? cookies = null, string ip = "10.0.0.1")

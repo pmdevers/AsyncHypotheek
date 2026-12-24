@@ -9,4 +9,7 @@ public class Hypotheekgever
     public string? Voornaam { get; init; }
     public string? Achternaam { get; init; }
 
+    /// <summary>Security <c>SubjectId</c> of the linked Klant; set only by the explicit link event (ADR 0013), never by matching.</summary>
+    public Guid? KlantSubjectId { get; init; }
+
 }

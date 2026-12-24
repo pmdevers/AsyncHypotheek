@@ -15,6 +15,7 @@ public sealed class HypotheekgeverConfiguration : IEntityTypeConfiguration<Hypot
             .IsRequired();
         builder.Property(hypotheekgever => hypotheekgever.Voornaam);
         builder.Property(hypotheekgever => hypotheekgever.Achternaam);
+        builder.Property(hypotheekgever => hypotheekgever.KlantSubjectId);
         builder.Property<long?>(AppDbContext.KafkaOffsetProperty).IsConcurrencyToken();
     }
 }
